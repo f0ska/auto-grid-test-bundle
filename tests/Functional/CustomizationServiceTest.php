@@ -24,8 +24,7 @@ class CustomizationServiceTest extends WebTestCase
         $crawler = $client->request('GET', '/auto-grid/customization-service');
         $this->assertResponseIsSuccessful();
 
-        // 2. Verify that the customization service changed the title
-        // In CustomizationExample.php: $parameters->attributes['title'] = 'The order of the columns is random...'
+        // 2. Verify that CustomizationExampleSubscriber changed the title
         $this->assertSelectorTextContains('.autogrid', 'The order of the columns is random');
     }
 }

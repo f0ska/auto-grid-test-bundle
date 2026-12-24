@@ -13,11 +13,13 @@ declare(strict_types=1);
 namespace F0ska\AutoGridTestBundle\Tests\Fixtures\Entity;
 
 use Doctrine\ORM\Mapping as ORM;
+use F0ska\AutoGridBundle\Attribute\Entity\RowActionPermission;
 use F0ska\AutoGridTestBundle\Tests\Fixtures\Attribute\Hint;
 use F0ska\AutoGridTestBundle\Tests\Fixtures\Attribute\ShortLabel;
 
 #[ORM\Entity]
 #[Hint('entity')]
+#[RowActionPermission('holder.open', ['edit', 'edit'], RowActionPermission::Deny, withContext: true)]
 class CompositeKeyHolder
 {
     #[ORM\Id]

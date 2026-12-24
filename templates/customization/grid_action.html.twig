@@ -1,7 +1,7 @@
 {% extends ag_template('grid.column_value_action') %}
 
 {% block autogrid_grid_row_custom_action %}
-    {% if ag_run(agIsRowActionGranted, 'custom_action', entity) %}
+    {% if ag_granted(grid, 'custom_action', entity) %}
         <button type="button" class="btn btn-sm btn-success custom-action-btn" onclick="alert('{{ entity.name|default(entity.title|default('Entity')) }}')" title="Custom action">&#128512;</button>
     {% endif %}
 {% endblock %}

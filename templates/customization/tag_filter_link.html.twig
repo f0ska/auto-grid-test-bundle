@@ -4,7 +4,7 @@
     <div class="d-flex flex-wrap gap-1">
         {% for key, id in values %}
             {% set label = attribute(labels, key) %}
-            <a href="{{ ag_run(agActionUrl, 'grid', {'filter': {'tags': id}}) }}" class="badge bg-secondary text-decoration-none">
+            <a href="{{ ag_url(grid, 'grid', {'filter': {'tags': id}}) }}" class="badge bg-secondary text-decoration-none">
                 {{ label }}
             </a>
         {% endfor %}

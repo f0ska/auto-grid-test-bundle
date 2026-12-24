@@ -5,21 +5,11 @@ services:
         autoconfigure: false
 
     F0ska\AutoGridTestBundle\:
-        resource: '../src/{Controller/*,DataFixtures/*,EventSubscriber/*,Repository/*,Service/*,Twig/*}'
-        autowire: true
-        autoconfigure: true
-
-    F0ska\AutoGridTestBundle\Customization\:
-        resource: '../src/Customization/*'
+        resource: '../src/{Controller/*,DataFixtures/*,EventSubscriber/*,Repository/*,Security/*,Service/*,Twig/*}'
         autowire: true
         autoconfigure: true
 
     F0ska\AutoGridTestBundle\View\:
         resource: '../src/View/*'
-        autowire: true
-        autoconfigure: true
-
-    F0ska\AutoGridTestBundle\RowActionPermission\:
-        resource: '../src/RowActionPermission/*'
         autowire: true
         autoconfigure: true

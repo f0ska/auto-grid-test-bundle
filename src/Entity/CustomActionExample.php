@@ -23,10 +23,10 @@ use F0ska\AutoGridBundle\Attribute\Entity\Template;
 use F0ska\AutoGridBundle\Attribute\EntityField\Filterable;
 use F0ska\AutoGridBundle\Attribute\EntityField\Sortable;
 use F0ska\AutoGridBundle\Attribute\EntityField\ColumnHtmlClass;
-use F0ska\AutoGridBundle\Condition\RangeCondition;
+use F0ska\AutoGridBundle\Query\Filter\RangeCondition;
 use F0ska\AutoGridBundle\ValueObject\TemplateArea;
-use F0ska\AutoGridTestBundle\RowActionPermission\CustomActionExampleEnabledPermission;
 use F0ska\AutoGridTestBundle\Repository\CustomActionExampleRepository;
+use F0ska\AutoGridTestBundle\Security\CustomActionExampleVoter;
 
 #[ORM\Entity(repositoryClass: CustomActionExampleRepository::class)]
 #[AdvancedFilter(display: 'inline')]
@@ -38,8 +38,8 @@ use F0ska\AutoGridTestBundle\Repository\CustomActionExampleRepository;
 #[MassAction('Another Custom Mass Action')]
 #[MassAction(name: 'Custom Action with Custom Redirect', code: 'custom_action_redirect')]
 #[ExportAction(name: 'Export Action Example', code: 'export_example')]
-#[RowActionPermission(service: CustomActionExampleEnabledPermission::class, actions: ['delete'], effect: RowActionPermission::Deny)]
-#[RowActionPermission(service: CustomActionExampleEnabledPermission::class, actions: ['custom_action'])]
+#[RowActionPermission(attribute: CustomActionExampleVoter::ENABLED, actions: ['delete'], effect: RowActionPermission::Deny)]
+#[RowActionPermission(attribute: CustomActionExampleVoter::ENABLED, actions: ['custom_action'])]
 #[Template(area: TemplateArea::GRID_COLUMN_VALUE_ACTION, templatePath: '@F0skaAutoGridTest/customization/grid_action.html.twig')]
 class CustomActionExample
 {

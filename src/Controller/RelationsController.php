@@ -14,8 +14,8 @@ namespace F0ska\AutoGridTestBundle\Controller;
 
 use Doctrine\ORM\EntityManagerInterface;
 use F0ska\AutoGridBundle\Factory\AutoGridFactory;
-use F0ska\AutoGridBundle\Model\AutoGrid;
-use F0ska\AutoGridBundle\ValueObject\AutoGridMode;
+use F0ska\AutoGridBundle\Grid\AutoGrid;
+use F0ska\AutoGridBundle\Grid\GridMode;
 use F0ska\AutoGridTestBundle\Entity\BlogArticleCommentExample;
 use F0ska\AutoGridTestBundle\Entity\BlogArticleExample;
 use F0ska\AutoGridTestBundle\Entity\BlogArticleTagExample;
@@ -71,8 +71,12 @@ final class RelationsController extends AbstractController
             gridId: 'user-profile-view',
             initialAction: 'view',
             initialParameters: ['id' => $id],
-            mode: AutoGridMode::Embedded
+            mode: GridMode::Embedded
         );
+
+        if ($grid->getResponse()) {
+            return $grid->getResponse();
+        }
 
         return $this->renderUserProfile($user, 'view', $grid);
     }
@@ -84,7 +88,7 @@ final class RelationsController extends AbstractController
         $grid = $factory->create(
             BlogArticleExample::class,
             gridId: 'user-profile-articles',
-            mode: AutoGridMode::Embedded,
+            mode: GridMode::Embedded,
             context: ['author' => $user]
         );
 
@@ -102,7 +106,7 @@ final class RelationsController extends AbstractController
         $grid = $factory->create(
             BlogArticleCommentExample::class,
             gridId: 'user-profile-comments',
-            mode: AutoGridMode::Embedded,
+            mode: GridMode::Embedded,
             context: ['author' => $user]
         );
 

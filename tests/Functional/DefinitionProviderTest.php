@@ -15,17 +15,18 @@ namespace F0ska\AutoGridTestBundle\Tests\Functional;
 use Closure;
 use Doctrine\ORM\Mapping\Driver\AttributeDriver;
 use Doctrine\Persistence\Mapping\Driver\MappingDriverChain;
-use F0ska\AutoGridBundle\Condition\ContainsCondition;
-use F0ska\AutoGridBundle\Condition\ExactCondition;
-use F0ska\AutoGridBundle\Condition\RangeCondition;
 use F0ska\AutoGridBundle\Definition\EntityDefinition;
 use F0ska\AutoGridBundle\Definition\FieldDefinition;
 use F0ska\AutoGridBundle\Definition\FieldKind;
 use F0ska\AutoGridBundle\Definition\FilterDefinition;
+use F0ska\AutoGridBundle\Definition\RowActionRule;
 use F0ska\AutoGridBundle\Definition\SearchDefinition;
 use F0ska\AutoGridBundle\Exception\InvalidDefinitionException;
 use F0ska\AutoGridBundle\Metadata\DefinitionProvider;
-use F0ska\AutoGridBundle\Search\DefaultSearchService;
+use F0ska\AutoGridBundle\Query\Filter\ContainsCondition;
+use F0ska\AutoGridBundle\Query\Filter\ExactCondition;
+use F0ska\AutoGridBundle\Query\Filter\RangeCondition;
+use F0ska\AutoGridBundle\Query\Search\DefaultSearch;
 use F0ska\AutoGridTestBundle\Config\ExampleEnum;
 use F0ska\AutoGridTestBundle\Entity\ArrayObjectTypesExample;
 use F0ska\AutoGridTestBundle\Entity\BlogArticleExample;
@@ -117,13 +118,17 @@ class DefinitionProviderTest extends KernelTestCase
         $this->assertNotEmpty(array_filter($fields, static fn($field) => $field->kind === FieldKind::Virtual));
     }
 
-    public function testApplicationAttributesAreReadByClassAndSubclassActsAsParent(): void
+    public function testAttributesAreReadByClassAndSubclassActsAsParent(): void
     {
         $definition = $this->define(CompositeKeyHolder::class);
 
         $this->assertSame('entity', $definition->getAttribute(Hint::class)?->text);
         $this->assertSame('field', $definition->fields['reference']->getAttribute(Hint::class)?->text);
         $this->assertSame('Ref', $definition->fields['reference']->label);
+        $this->assertEquals(
+            [new RowActionRule('holder.open', ['edit'], denies: true, withContext: true)],
+            $definition->rowActionRules
+        );
     }
 
     public function testAssociationWithCompositeKeyIsEditableButNotFilterable(): void
@@ -188,7 +193,7 @@ class DefinitionProviderTest extends KernelTestCase
         yield 'order' => [static fn(EntityDefinition $d) => $d->with(defaultOrder: ['missing' => 'asc']), 'missing'];
         yield 'search' => [
             static fn(EntityDefinition $d) => $d->with(
-                search: new SearchDefinition(['missing'], DefaultSearchService::class)
+                search: new SearchDefinition(['missing'], DefaultSearch::class)
             ),
             'missing',
         ];

@@ -12,17 +12,13 @@ declare(strict_types=1);
 
 namespace F0ska\AutoGridTestBundle\Tests\Functional;
 
+use F0ska\AutoGridBundle\Grid\GridContext;
+use F0ska\AutoGridBundle\Metadata\DefinitionProvider;
+use F0ska\AutoGridBundle\Request\SearchParameter;
+use F0ska\AutoGridBundle\Service\QueryFieldResolver;
 use F0ska\AutoGridTestBundle\Entity\CorporateClientExample;
 use F0ska\AutoGridTestBundle\Entity\CustomFormExample;
 use F0ska\AutoGridTestBundle\Service\CustomFormSearchService;
-use F0ska\AutoGridBundle\ActionParameter\SearchParameter;
-use F0ska\AutoGridBundle\Definition\SearchDefinition;
-use F0ska\AutoGridBundle\Metadata\DefinitionProvider;
-use F0ska\AutoGridBundle\Model\Parameters;
-use F0ska\AutoGridBundle\Search\DefaultSearchService;
-use F0ska\AutoGridBundle\Service\ParametersService;
-use F0ska\AutoGridBundle\Service\QueryFieldResolver;
-use F0ska\AutoGridBundle\Service\RowActionPermissionService;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\DomCrawler\Field\ChoiceFormField;
@@ -30,6 +26,8 @@ use Symfony\Component\DomCrawler\Form;
 
 class SearchTest extends WebTestCase
 {
+    use GridFactoryTestTrait;
+
     private const ERROR_SELECTOR = '.alert-danger';
 
     public function testSearchFormRendersForSearchableEntity(): void
@@ -249,37 +247,29 @@ class SearchTest extends WebTestCase
 
     public function testSearchTermLengthUsesMultibyteCharacters(): void
     {
-        $term = str_repeat('ї', 255);
-        $parameter = new SearchParameter();
-
-        $this->assertSame(['term' => $term], $parameter->normalize(
-            ['term' => $term],
-            $this->createParameters(
-                new SearchDefinition(['name'], DefaultSearchService::class),
-                ['search' => true]
-            )
-        ));
+        foreach ([255 => 0, 256 => 1] as $length => $errors) {
+            $this->startRequest();
+            $crawler = $this->renderGrid($this->createGrid(
+                CorporateClientExample::class,
+                initialParameters: ['search' => ['term' => str_repeat('ї', $length)]]
+            ));
+            $this->assertCount($errors, $crawler->filter(self::ERROR_SELECTOR));
+        }
     }
 
     public function testSearchParameterNormalizesSelectedFieldsStrictly(): void
     {
         $parameter = new SearchParameter();
+        $grid = $this->createContext();
 
-        $this->assertSame(['term' => 'invoice', 'fields' => ['name']], $parameter->normalize(
-            ['term' => ' invoice ', 'fields' => ['name', 'name']],
-            $this->createParameters(
-                new SearchDefinition(['name', 'contactEmail'], DefaultSearchService::class, fieldSelector: true),
-                ['search' => true]
-            )
-        ));
-
-        $this->assertSame(['term' => 'invoice'], $parameter->normalize(
-            ['term' => 'invoice', 'fields' => []],
-            $this->createParameters(
-                new SearchDefinition(['name', 'contactEmail'], DefaultSearchService::class, fieldSelector: true),
-                ['search' => true]
-            )
-        ));
+        $this->assertSame(
+            ['term' => 'invoice', 'fields' => ['name']],
+            $parameter->normalize(['term' => ' invoice ', 'fields' => ['name', 'name']], $grid)
+        );
+        $this->assertSame(
+            ['term' => 'invoice'],
+            $parameter->normalize(['term' => 'invoice', 'fields' => []], $grid)
+        );
     }
 
     public function testSearchPermissionBlocksDirectAction(): void
@@ -326,13 +316,13 @@ class SearchTest extends WebTestCase
         $normalBuilder = $entityManager->createQueryBuilder()
             ->select('entity')
             ->from(CustomFormExample::class, 'entity');
-        $searchService->apply($normalBuilder, $needle, ['title', 'note'], $this->createParameters());
+        $searchService->apply($normalBuilder, $needle, ['title', 'note'], $this->createContext());
         $normalIds = array_map(static fn (CustomFormExample $entity): int => (int) $entity->getId(), $normalBuilder->getQuery()->getResult());
 
         $negatedBuilder = $entityManager->createQueryBuilder()
             ->select('entity')
             ->from(CustomFormExample::class, 'entity');
-        $searchService->apply($negatedBuilder, 'not ' . $needle, ['title', 'note'], $this->createParameters());
+        $searchService->apply($negatedBuilder, 'not ' . $needle, ['title', 'note'], $this->createContext());
         $negatedIds = array_map(static fn (CustomFormExample $entity): int => (int) $entity->getId(), $negatedBuilder->getQuery()->getResult());
 
         $this->assertGreaterThan(0, CustomFormSearchService::$calls);
@@ -344,23 +334,12 @@ class SearchTest extends WebTestCase
         $this->assertContains($kept->getId(), $negatedIds);
     }
 
-    private function createParameters(?SearchDefinition $search = null, array $permissions = []): Parameters
+    private function createContext(): GridContext
     {
-        return new Parameters(
-            [
-                'agId' => 'test',
-                'action' => 'grid',
-                'route' => [],
-                'permissions' => $permissions,
-                'request' => [],
-                'definition' => self::getContainer()
-                    ->get(DefinitionProvider::class)
-                    ->get(CorporateClientExample::class)
-                    ->with(search: $search),
-                'query' => [],
-            ],
-            $this->createMock(ParametersService::class),
-            $this->createMock(RowActionPermissionService::class)
+        return new GridContext(
+            'test',
+            'grid',
+            self::getContainer()->get(DefinitionProvider::class)->get(CorporateClientExample::class)
         );
     }
 

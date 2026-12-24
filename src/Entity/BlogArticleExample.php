@@ -27,7 +27,7 @@ use F0ska\AutoGridBundle\Attribute\EntityField\Position;
 use F0ska\AutoGridBundle\Attribute\EntityField\Sortable;
 use F0ska\AutoGridBundle\Attribute\EntityField\VirtualColumn;
 use F0ska\AutoGridBundle\Attribute\Permission;
-use F0ska\AutoGridBundle\Condition\AssociationCondition; // Changed from InCondition
+use F0ska\AutoGridBundle\Query\Filter\AssociationCondition;
 use F0ska\AutoGridTestBundle\Repository\BlogArticleExampleRepository;
 
 #[ORM\Entity(repositoryClass: BlogArticleExampleRepository::class)]
@@ -83,7 +83,7 @@ class BlogArticleExample
      */
     #[ORM\ManyToMany(targetEntity: BlogArticleTagExample::class)]
     #[Label("Tags")]
-    #[Filterable(condition: AssociationCondition::class, formOptions: ['multiple' => true])] // Changed condition
+    #[Filterable(condition: AssociationCondition::class, formOptions: ['multiple' => true])]
     private Collection $tags;
 
     #[VirtualColumn(dql: "SELECT COUNT(c.id) FROM F0ska\AutoGridTestBundle\Entity\BlogArticleCommentExample c WHERE c.article = {this}")]

@@ -13,7 +13,7 @@ declare(strict_types=1);
 namespace F0ska\AutoGridTestBundle\Tests\Functional;
 
 use F0ska\AutoGridBundle\Factory\AutoGridFactory;
-use F0ska\AutoGridBundle\Model\AutoGrid;
+use F0ska\AutoGridBundle\Grid\AutoGrid;
 use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\RequestStack;
@@ -25,14 +25,23 @@ use Symfony\Component\HttpFoundation\Session\Storage\MockArraySessionStorage;
  */
 trait GridFactoryTestTrait
 {
-    private function startRequest(array $query = []): void
+    /**
+     * @param array<string, mixed>|null $submitted Submitted form values; the session of the last request is kept for them.
+     */
+    private function startRequest(array $query = [], ?array $submitted = null): void
     {
-        $request = Request::create('/auto-grid/', 'GET', $query);
+        $url = '/auto-grid/?' . http_build_query($query);
+        $request = Request::create($url, $submitted === null ? 'GET' : 'POST', $submitted ?? []);
+        $request->headers->set('Origin', 'http://localhost');
         $request->attributes->set('_route', 'auto_grid_test_basic');
         $request->attributes->set('_route_params', ['_theme' => 'auto-grid']);
-        $request->setSession(new Session(new MockArraySessionStorage()));
 
         $requestStack = $this->requestStack();
+        $request->setSession(
+            $submitted === null
+                ? new Session(new MockArraySessionStorage())
+                : $requestStack->getSession()
+        );
         while ($requestStack->pop() !== null) {
         }
         $requestStack->push($request);
@@ -50,6 +59,9 @@ trait GridFactoryTestTrait
 
     private function renderGrid(AutoGrid $grid): Crawler
     {
-        return new Crawler(self::getContainer()->get('twig')->render($grid->getTemplate(), $grid->getContext()));
+        return new Crawler(
+            self::getContainer()->get('twig')->render($grid->getTemplate(), $grid->getContext()),
+            'http://localhost/auto-grid/'
+        );
     }
 }

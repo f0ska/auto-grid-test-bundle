@@ -13,11 +13,11 @@ declare(strict_types=1);
 namespace F0ska\AutoGridTestBundle\Service;
 
 use Doctrine\ORM\QueryBuilder;
-use F0ska\AutoGridBundle\Model\Parameters;
-use F0ska\AutoGridBundle\Search\SearchServiceInterface;
+use F0ska\AutoGridBundle\Grid\GridContext;
+use F0ska\AutoGridBundle\Query\Search\SearchInterface;
 use F0ska\AutoGridBundle\Service\QueryFieldResolver;
 
-class CustomFormSearchService implements SearchServiceInterface
+class CustomFormSearchService implements SearchInterface
 {
     public static int $calls = 0;
 
@@ -25,7 +25,7 @@ class CustomFormSearchService implements SearchServiceInterface
     {
     }
 
-    public function apply(QueryBuilder $builder, string $term, array $fields, Parameters $parameters): void
+    public function apply(QueryBuilder $builder, string $term, array $fields, GridContext $grid): void
     {
         self::$calls++;
 
