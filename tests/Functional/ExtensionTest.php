@@ -19,11 +19,15 @@ use F0ska\AutoGridBundle\Access\RowAction;
 use F0ska\AutoGridBundle\Definition\PermissionRule;
 use F0ska\AutoGridBundle\Definition\RowActionRule;
 use F0ska\AutoGridBundle\Definition\SearchDefinition;
+use F0ska\AutoGridBundle\Definition\SelectableAction;
 use F0ska\AutoGridBundle\Event\CustomizeEvent;
 use F0ska\AutoGridBundle\Event\EntityEvent;
 use F0ska\AutoGridBundle\Event\ErrorEvent;
+use F0ska\AutoGridBundle\Event\ExportEvent;
+use F0ska\AutoGridBundle\Event\MassEvent;
 use F0ska\AutoGridBundle\Exception\GridUserMessageException;
 use F0ska\AutoGridBundle\Exception\RenderException;
+use F0ska\AutoGridBundle\Grid\AutoGrid;
 use F0ska\AutoGridBundle\Grid\GridScope;
 use F0ska\AutoGridBundle\Query\Search\DefaultSearch;
 use F0ska\AutoGridBundle\Twig\Extension;
@@ -81,6 +85,81 @@ class ExtensionTest extends KernelTestCase
         $this->startRequest(['agId' => 'items', 'agAction' => 'grid', 'agParams' => ['order' => ['description' => 'asc']]]);
         $crawler = $this->renderGrid($this->createGrid(BasicExample::class, 'items'));
         $this->assertStringContainsString('"description" is not sortable', $crawler->filter('.alert-danger')->text());
+    }
+
+    public function testRequestThatListenerEndsIsNotRestored(): void
+    {
+        $response = new Response('done');
+        $this->listen(CustomizeEvent::EVENT_NAME, static function (CustomizeEvent $event) use ($response): void {
+            if ($event->getGrid()->state->has('filter')) {
+                $event->setResponse($response);
+            }
+        });
+        $query = ['agId' => 'items', 'agAction' => 'grid'];
+        $open = function (array $query): AutoGrid {
+            $session = $this->requestStack()->getCurrentRequest()?->getSession();
+            $this->startRequest($query);
+            if ($session !== null) {
+                $this->requestStack()->getCurrentRequest()?->setSession($session);
+            }
+
+            return $this->createGrid(BasicExample::class, 'items');
+        };
+
+        $open($query + ['agParams' => ['limit' => 50]]);
+        $this->assertSame(
+            $response,
+            $open($query + ['agParams' => ['limit' => 20, 'filter' => ['name' => 'a']]])->getResponse()
+        );
+        $grid = $open(['agId' => 'other'] + $query);
+
+        $this->assertNull($grid->getResponse());
+        $this->assertSame('50', $this->renderGrid($grid)->filter('tfoot .btn-group')->last()->filter('.active')->text());
+    }
+
+    public function testScopeOfTheGridPageLimitsExportAndMassAction(): void
+    {
+        $inside = $this->createRecord();
+        $outside = $this->createRecord();
+        $requested = [];
+        $this->listen(CustomizeEvent::EVENT_NAME, static function (
+            CustomizeEvent $event
+        ) use ($inside, &$requested): void {
+            $requested[] = $event->getRequestedAction();
+            $grid = $event->getGrid();
+            if ($grid->action === 'grid') {
+                $event->setGrid($grid->with(
+                    definition: $grid->definition->with(
+                        massActions: ['mark' => new SelectableAction('Mark', 'mark')],
+                        exportActions: ['all' => new SelectableAction('All', 'all', full: true)]
+                    ),
+                    scope: new GridScope('basicExample.name = :name', [new Parameter('name', $inside->getName())])
+                ));
+            }
+        });
+        $exported = $selected = null;
+        $this->listen(ExportEvent::EVENT_NAME, static function (ExportEvent $event) use (&$exported): void {
+            $exported = $event->getQueryBuilder()->getQuery()->getResult();
+        });
+        $this->listen(MassEvent::EVENT_NAME, static function (MassEvent $event) use (&$selected): void {
+            $selected = $event->getIds();
+        });
+
+        $this->startRequest();
+        $page = $this->renderGrid($this->createGrid(BasicExample::class, 'items'));
+        $ids = ['ids' => [(string) $inside->getId(), (string) $outside->getId()]];
+        foreach (['export-items' => ['code' => 'all'], 'mass-items' => ['code' => 'mark'] + $ids] as $name => $values) {
+            $form = $page->filter(sprintf('form[name="%s"]', $name));
+            parse_str((string) parse_url((string) $form->attr('action'), PHP_URL_QUERY), $query);
+            $this->startRequest($query, [$name => $values + [
+                '_token' => $form->filter('[name$="[_token]"]')->attr('value'),
+            ]]);
+            $this->assertNotNull($this->createGrid(BasicExample::class, 'items')->getResponse());
+        }
+
+        $this->assertSame([$inside], $exported);
+        $this->assertSame([$inside->getId()], $selected);
+        $this->assertSame(['grid', 'export', 'mass'], $requested);
     }
 
     public function testResponseOfListenerEndsTheRequestOfTheGrid(): void

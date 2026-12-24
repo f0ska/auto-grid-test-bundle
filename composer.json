@@ -17,6 +17,7 @@
         "symfony/framework-bundle": "7.4.* || 8.*",
         "symfony/asset-mapper": "7.4.* || 8.*",
         "symfony/mime": "7.4.* || 8.*",
+        "symfony/uid": "7.4.* || 8.*",
         "doctrine/doctrine-fixtures-bundle": "^3.6 || ^4.0",
         "fakerphp/faker": "^1.24",
         "f0ska/auto-grid-bundle": "^3.0"

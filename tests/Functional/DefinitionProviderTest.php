@@ -13,6 +13,7 @@ declare(strict_types=1);
 namespace F0ska\AutoGridTestBundle\Tests\Functional;
 
 use Closure;
+use Doctrine\DBAL\Types\Type;
 use Doctrine\ORM\Mapping\Driver\AttributeDriver;
 use Doctrine\Persistence\Mapping\Driver\MappingDriverChain;
 use F0ska\AutoGridBundle\Definition\EntityDefinition;
@@ -32,13 +33,22 @@ use F0ska\AutoGridTestBundle\Entity\ArrayObjectTypesExample;
 use F0ska\AutoGridTestBundle\Entity\BlogArticleExample;
 use F0ska\AutoGridTestBundle\Entity\BlogUserExample;
 use F0ska\AutoGridTestBundle\Entity\CustomActionExample;
+use F0ska\AutoGridTestBundle\Entity\DeviceExample;
 use F0ska\AutoGridTestBundle\Entity\OtherTypesExample;
+use F0ska\AutoGridTestBundle\Entity\ShipmentExample;
 use F0ska\AutoGridTestBundle\Tests\Fixtures\Attribute\Hint;
+use F0ska\AutoGridTestBundle\Tests\Fixtures\Doctrine\UpperCaseType;
+use F0ska\AutoGridTestBundle\Tests\Fixtures\Entity\AdditionalToManySubfield;
 use F0ska\AutoGridTestBundle\Tests\Fixtures\Entity\CompositeKeyHolder;
 use F0ska\AutoGridTestBundle\Tests\Fixtures\Entity\CompositeKeyRecord;
+use F0ska\AutoGridTestBundle\Tests\Fixtures\Entity\ConvertedKeyRecord;
 use F0ska\AutoGridTestBundle\Tests\Fixtures\Entity\FilterableCompositeKeyHolder;
+use F0ska\AutoGridTestBundle\Tests\Fixtures\Entity\FilterableToManySubfield;
+use F0ska\AutoGridTestBundle\Tests\Fixtures\Entity\FilterableToManySubfieldOption;
 use F0ska\AutoGridTestBundle\Tests\Fixtures\Entity\InvalidSubfieldOptions;
 use F0ska\AutoGridTestBundle\Tests\Fixtures\Entity\SearchableCompositeKeyHolder;
+use F0ska\AutoGridTestBundle\Tests\Fixtures\Entity\SearchableToManyPath;
+use F0ska\AutoGridTestBundle\Tests\Fixtures\Entity\SearchableToManySubfield;
 use F0ska\AutoGridTestBundle\Tests\Fixtures\Entity\UnknownAdditionalField;
 use F0ska\AutoGridTestBundle\Tests\Fixtures\Entity\UnknownFilterCondition;
 use F0ska\AutoGridTestBundle\Tests\Fixtures\Entity\UnknownSearchField;
@@ -139,6 +149,18 @@ class DefinitionProviderTest extends KernelTestCase
         $this->assertNull($region->filter);
     }
 
+    public function testIndexAndFilterableOfTheTargetGiveToManyFieldNoFilter(): void
+    {
+        $target = $this->define(DeviceExample::class)->fields;
+        $this->assertNotNull($target['name']->filter);
+        $this->assertNotNull($target['model']->filter);
+
+        $fields = $this->define(ShipmentExample::class)->fields;
+        $this->assertNotNull($fields['devices']->filter);
+        $this->assertNull($fields['devices:name']->filter);
+        $this->assertNull($fields['devices:model']->filter);
+    }
+
     /**
      * @param class-string $class
      */
@@ -159,8 +181,14 @@ class DefinitionProviderTest extends KernelTestCase
     public static function invalidEntities(): iterable
     {
         yield 'composite grid key' => [CompositeKeyRecord::class, 'country, code', 'composite key'];
+        yield 'grid key with SQL conversion' => [ConvertedKeyRecord::class, 'code', 'SQL conversion'];
         yield 'filter by composite key' => [FilterableCompositeKeyHolder::class, 'region', 'composite key'];
         yield 'search by composite key' => [SearchableCompositeKeyHolder::class, 'region', 'composite key'];
+        yield 'filter by to-many field' => [FilterableToManySubfield::class, 'devices:name', 'to-many'];
+        yield 'filter option of to-many field' => [FilterableToManySubfieldOption::class, 'devices:name', 'to-many'];
+        yield 'search by to-many field' => [SearchableToManySubfield::class, 'devices.name', 'to-many'];
+        yield 'search by to-many field that is not shown' => [SearchableToManyPath::class, 'devices.name', 'to-many'];
+        yield 'additional to-many field' => [AdditionalToManySubfield::class, 'name', '"devices:name"'];
         yield 'search field' => [UnknownSearchField::class, 'missing', 'unknown field'];
         yield 'additional filter field' => [UnknownAdditionalField::class, 'name', '"missing"'];
         yield 'filter condition' => [UnknownFilterCondition::class, 'name', 'not registered'];
@@ -221,6 +249,9 @@ class DefinitionProviderTest extends KernelTestCase
      */
     private function define(string $class): EntityDefinition
     {
+        if (!Type::hasType(UpperCaseType::NAME)) {
+            Type::addType(UpperCaseType::NAME, UpperCaseType::class);
+        }
         $driver = self::getContainer()->get('doctrine')->getManager()->getConfiguration()->getMetadataDriverImpl();
         if (method_exists($driver, 'getDriver')) {
             $driver = $driver->getDriver();

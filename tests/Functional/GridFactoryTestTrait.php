@@ -12,8 +12,10 @@ declare(strict_types=1);
 
 namespace F0ska\AutoGridTestBundle\Tests\Functional;
 
+use F0ska\AutoGridBundle\Event\GridEvent;
 use F0ska\AutoGridBundle\Factory\AutoGridFactory;
 use F0ska\AutoGridBundle\Grid\AutoGrid;
+use F0ska\AutoGridBundle\Service\ConfigurationService;
 use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\RequestStack;
@@ -52,6 +54,19 @@ trait GridFactoryTestTrait
         return self::getContainer()->get(RequestStack::class);
     }
 
+    /**
+     * Puts the whole state of a grid into one parameter of its URLs.
+     */
+    private function useSingleParameter(): void
+    {
+        $config = self::getContainer()->getParameter('f0ska_auto_grid.config');
+        $config['request']['single_parameter_mode'] = true;
+        self::getContainer()->set(
+            ConfigurationService::class,
+            new ConfigurationService($config, $this->requestStack())
+        );
+    }
+
     private function createGrid(string $entityClass, mixed ...$arguments): AutoGrid
     {
         return self::getContainer()->get(AutoGridFactory::class)->create($entityClass, ...$arguments);
@@ -62,6 +77,44 @@ trait GridFactoryTestTrait
         return new Crawler(
             self::getContainer()->get('twig')->render($grid->getTemplate(), $grid->getContext()),
             'http://localhost/auto-grid/'
+        );
+    }
+
+    /**
+     * Runs a grid and reads the records of its page.
+     *
+     * @param array<string, mixed> $state
+     *
+     * @return array{list<object>, int} Records of the page and the number of all records.
+     */
+    private function readPage(string $entityClass, array $state, mixed ...$arguments): array
+    {
+        $page = null;
+        $dispatcher = self::getContainer()->get('event_dispatcher');
+        $listener = static function (GridEvent $event) use (&$page): void {
+            $page = [$event->getEntities(), $event->getCount()];
+        };
+        $dispatcher->addListener(GridEvent::EVENT_NAME, $listener);
+        try {
+            $grid = $this->createGrid($entityClass, 'items', ...$arguments, initialParameters: $state);
+        } finally {
+            $dispatcher->removeListener(GridEvent::EVENT_NAME, $listener);
+        }
+
+        return $page ?? $this->fail((string) ($grid->getContext()['grid'] ?? null)?->message);
+    }
+
+    /**
+     * Compares objects by identity; a message with the exported entities would contain the whole entity manager.
+     *
+     * @param list<object> $expected
+     * @param array{list<object>, int} $page
+     */
+    private function assertPage(array $expected, array $page): void
+    {
+        $this->assertSame(
+            [array_map(spl_object_id(...), $expected), count($expected)],
+            [array_map(spl_object_id(...), $page[0]), $page[1]]
         );
     }
 }

@@ -14,14 +14,14 @@ namespace F0ska\AutoGridTestBundle\Service;
 
 use Doctrine\ORM\QueryBuilder;
 use F0ska\AutoGridBundle\Grid\GridContext;
+use F0ska\AutoGridBundle\Query\QueryBuilderHelper;
 use F0ska\AutoGridBundle\Query\Search\SearchInterface;
-use F0ska\AutoGridBundle\Service\QueryFieldResolver;
 
 class CustomFormSearchService implements SearchInterface
 {
     public static int $calls = 0;
 
-    public function __construct(private readonly QueryFieldResolver $fieldResolver)
+    public function __construct(private readonly QueryBuilderHelper $helper)
     {
     }
 
@@ -37,16 +37,10 @@ class CustomFormSearchService implements SearchInterface
         }
 
         $expressions = [];
-        foreach ($fields as $index => $field) {
-            $parameter = 'custom_search_' . $index;
-            $operator = $isNegated ? 'NOT LIKE' : 'LIKE';
-            $expressions[] = sprintf(
-                "COALESCE(%s, '') %s :%s",
-                $this->fieldResolver->resolve($builder, $field),
-                $operator,
-                $parameter
-            );
-            $builder->setParameter($parameter, '%' . $searchTerm . '%');
+        foreach ($fields as $field) {
+            $path = sprintf("COALESCE(%s, '')", $this->helper->resolvePath($builder, $field));
+            $expression = $this->helper->like($builder, $path, $searchTerm);
+            $expressions[] = $isNegated ? 'NOT (' . $expression . ')' : $expression;
         }
 
         if ($expressions === []) {

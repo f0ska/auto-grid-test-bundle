@@ -12,12 +12,21 @@ declare(strict_types=1);
 
 namespace F0ska\AutoGridTestBundle;
 
+use F0ska\AutoGridTestBundle\Doctrine\DeviceSerialType;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
 use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigurator;
 use Symfony\Component\HttpKernel\Bundle\AbstractBundle;
 
 class F0skaAutoGridTestBundle extends AbstractBundle
 {
+    public function prependExtension(ContainerConfigurator $container, ContainerBuilder $builder): void
+    {
+        $builder->prependExtensionConfig(
+            'doctrine',
+            ['dbal' => ['types' => [DeviceSerialType::NAME => DeviceSerialType::class]]]
+        );
+    }
+
     public function loadExtension(array $config, ContainerConfigurator $container, ContainerBuilder $builder): void
     {
         $container->import('../config/services.yaml');

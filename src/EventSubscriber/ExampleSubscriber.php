@@ -132,7 +132,6 @@ class ExampleSubscriber implements EventSubscriberInterface
         $offset = 0;
 
         $builder = $event->getQueryBuilder();
-        $builder->select('customActionExample');
         $builder->setMaxResults($limit);
         $hash = sha1($builder->getDQL() . uniqid());
         $resource = fopen('/tmp/' . $hash, 'w');

@@ -14,8 +14,8 @@ namespace F0ska\AutoGridTestBundle\Tests\Functional;
 
 use F0ska\AutoGridBundle\Grid\GridContext;
 use F0ska\AutoGridBundle\Metadata\DefinitionProvider;
+use F0ska\AutoGridBundle\Query\QueryBuilderHelper;
 use F0ska\AutoGridBundle\Request\SearchParameter;
-use F0ska\AutoGridBundle\Service\QueryFieldResolver;
 use F0ska\AutoGridTestBundle\Entity\CorporateClientExample;
 use F0ska\AutoGridTestBundle\Entity\CustomFormExample;
 use F0ska\AutoGridTestBundle\Service\CustomFormSearchService;
@@ -311,7 +311,7 @@ class SearchTest extends WebTestCase
         $entityManager->persist($noteMatch);
         $entityManager->persist($kept);
         $entityManager->flush();
-        $searchService = new CustomFormSearchService(new QueryFieldResolver());
+        $searchService = new CustomFormSearchService(self::getContainer()->get(QueryBuilderHelper::class));
 
         $normalBuilder = $entityManager->createQueryBuilder()
             ->select('entity')

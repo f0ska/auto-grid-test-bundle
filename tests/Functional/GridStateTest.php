@@ -11,7 +11,6 @@
 declare(strict_types=1);
 namespace F0ska\AutoGridTestBundle\Tests\Functional;
 
-use F0ska\AutoGridBundle\Service\ConfigurationService;
 use F0ska\AutoGridTestBundle\Entity\BasicExample;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
@@ -27,12 +26,7 @@ class GridStateTest extends KernelTestCase
     public function testMalformedRequestShowsGridError(bool $isSingleParameter, array $query, string $message): void
     {
         if ($isSingleParameter) {
-            $config = self::getContainer()->getParameter('f0ska_auto_grid.config');
-            $config['request']['single_parameter_mode'] = true;
-            self::getContainer()->set(
-                ConfigurationService::class,
-                new ConfigurationService($config, $this->requestStack())
-            );
+            $this->useSingleParameter();
         }
         $this->startRequest($query);
 
