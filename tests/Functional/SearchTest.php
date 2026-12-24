@@ -16,7 +16,10 @@ use F0ska\AutoGridTestBundle\Entity\CorporateClientExample;
 use F0ska\AutoGridTestBundle\Entity\CustomFormExample;
 use F0ska\AutoGridTestBundle\Service\CustomFormSearchService;
 use F0ska\AutoGridBundle\ActionParameter\SearchParameter;
+use F0ska\AutoGridBundle\Definition\SearchDefinition;
+use F0ska\AutoGridBundle\Metadata\DefinitionProvider;
 use F0ska\AutoGridBundle\Model\Parameters;
+use F0ska\AutoGridBundle\Search\DefaultSearchService;
 use F0ska\AutoGridBundle\Service\ParametersService;
 use F0ska\AutoGridBundle\Service\QueryFieldResolver;
 use F0ska\AutoGridBundle\Service\RowActionPermissionService;
@@ -252,13 +255,7 @@ class SearchTest extends WebTestCase
         $this->assertSame(['term' => $term], $parameter->normalize(
             ['term' => $term],
             $this->createParameters(
-                [
-                    'searchable' => [
-                        'fields' => ['name'],
-                        'min_length' => 1,
-                        'max_length' => 255,
-                    ],
-                ],
+                new SearchDefinition(['name'], DefaultSearchService::class),
                 ['search' => true]
             )
         ));
@@ -271,14 +268,7 @@ class SearchTest extends WebTestCase
         $this->assertSame(['term' => 'invoice', 'fields' => ['name']], $parameter->normalize(
             ['term' => ' invoice ', 'fields' => ['name', 'name']],
             $this->createParameters(
-                [
-                    'searchable' => [
-                        'fields' => ['name', 'contactEmail'],
-                        'min_length' => 1,
-                        'max_length' => 255,
-                        'field_selector' => true,
-                    ],
-                ],
+                new SearchDefinition(['name', 'contactEmail'], DefaultSearchService::class, fieldSelector: true),
                 ['search' => true]
             )
         ));
@@ -286,14 +276,7 @@ class SearchTest extends WebTestCase
         $this->assertSame(['term' => 'invoice'], $parameter->normalize(
             ['term' => 'invoice', 'fields' => []],
             $this->createParameters(
-                [
-                    'searchable' => [
-                        'fields' => ['name', 'contactEmail'],
-                        'min_length' => 1,
-                        'max_length' => 255,
-                        'field_selector' => true,
-                    ],
-                ],
+                new SearchDefinition(['name', 'contactEmail'], DefaultSearchService::class, fieldSelector: true),
                 ['search' => true]
             )
         ));
@@ -361,7 +344,7 @@ class SearchTest extends WebTestCase
         $this->assertContains($kept->getId(), $negatedIds);
     }
 
-    private function createParameters(array $attributes = [], array $permissions = []): Parameters
+    private function createParameters(?SearchDefinition $search = null, array $permissions = []): Parameters
     {
         return new Parameters(
             [
@@ -370,7 +353,10 @@ class SearchTest extends WebTestCase
                 'route' => [],
                 'permissions' => $permissions,
                 'request' => [],
-                'attributes' => $attributes,
+                'definition' => self::getContainer()
+                    ->get(DefinitionProvider::class)
+                    ->get(CorporateClientExample::class)
+                    ->with(search: $search),
                 'query' => [],
             ],
             $this->createMock(ParametersService::class),

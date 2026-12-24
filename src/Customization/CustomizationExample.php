@@ -34,7 +34,9 @@ class CustomizationExample implements CustomizationInterface
             }
             $parameters->fields = $fields;
 
-            $parameters->attributes['title'] = 'The order of the columns is random on each reload 😁';
+            $parameters->definition = $parameters->definition->with(
+                title: 'The order of the columns is random on each reload 😁'
+            );
         }
     }
 }

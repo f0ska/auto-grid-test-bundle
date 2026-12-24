@@ -12,8 +12,12 @@ declare(strict_types=1);
 
 namespace F0ska\AutoGridTestBundle\Tests\Functional;
 
+use F0ska\AutoGridBundle\Definition\ColumnHtmlClasses;
+use F0ska\AutoGridBundle\Definition\FieldDefinition;
+use F0ska\AutoGridBundle\Definition\FieldKind;
 use F0ska\AutoGridBundle\Model\FieldParameter;
 use F0ska\AutoGridBundle\Twig\Extension as AutoGridExtension;
+use F0ska\AutoGridTestBundle\Entity\BasicExample;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 
@@ -46,18 +50,19 @@ class GridThemeClassTest extends WebTestCase
         static::createClient();
 
         $extension = static::getContainer()->get(AutoGridExtension::class);
-        $field = new FieldParameter([
-            'attributes' => [
-                'column_html_class' => [
-                    'column' => 'w-25',
-                    'header' => 'text-end',
-                ],
-            ],
-        ]);
+        $definition = new FieldDefinition(
+            entityClass: BasicExample::class,
+            name: 'name',
+            kind: FieldKind::Virtual,
+            label: 'Name',
+            property: 'name',
+            htmlClasses: new ColumnHtmlClasses(column: 'w-25', header: 'text-end')
+        );
+        $field = new FieldParameter($definition);
 
         $this->assertSame('align-middle w-25 text-end', $extension->agColumnClass($field, 'header', 'align-middle'));
 
-        $field->attributes['column_html_class']['override'] = true;
+        $field = new FieldParameter($definition->with(htmlClasses: $definition->htmlClasses->with(override: true)));
 
         $this->assertSame('w-25 text-end', $extension->agColumnClass($field, 'header', 'align-middle'));
     }
