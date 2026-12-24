@@ -12,20 +12,15 @@ declare(strict_types=1);
 
 namespace F0ska\AutoGridTestBundle\Service;
 
-use Doctrine\ORM\QueryBuilder;
 use F0ska\AutoGridBundle\Grid\GridContext;
-use F0ska\AutoGridBundle\Query\QueryBuilderHelper;
+use F0ska\AutoGridBundle\Query\RecordQueryBuilder;
 use F0ska\AutoGridBundle\Query\Search\SearchInterface;
 
 class CustomFormSearchService implements SearchInterface
 {
     public static int $calls = 0;
 
-    public function __construct(private readonly QueryBuilderHelper $helper)
-    {
-    }
-
-    public function apply(QueryBuilder $builder, string $term, array $fields, GridContext $grid): void
+    public function apply(RecordQueryBuilder $builder, string $term, array $fields, GridContext $grid): void
     {
         self::$calls++;
 
@@ -38,8 +33,8 @@ class CustomFormSearchService implements SearchInterface
 
         $expressions = [];
         foreach ($fields as $field) {
-            $path = sprintf("COALESCE(%s, '')", $this->helper->resolvePath($builder, $field));
-            $expression = $this->helper->like($builder, $path, $searchTerm);
+            $path = sprintf("COALESCE(%s, '')", $builder->resolvePath($field));
+            $expression = $builder->like($path, $searchTerm);
             $expressions[] = $isNegated ? 'NOT (' . $expression . ')' : $expression;
         }
 

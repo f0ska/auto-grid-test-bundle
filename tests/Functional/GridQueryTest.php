@@ -16,7 +16,6 @@ use Closure;
 use DateTimeImmutable;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\ORM\Query\Parameter;
-use Doctrine\ORM\QueryBuilder;
 use F0ska\AutoGridBundle\Attribute\Entity\MassAction;
 use F0ska\AutoGridBundle\Attribute\Entity\RowActionPermission;
 use F0ska\AutoGridBundle\Attribute\Entity\Searchable;
@@ -26,7 +25,7 @@ use F0ska\AutoGridBundle\Event\MassEvent;
 use F0ska\AutoGridBundle\Query\Filter\ExactCondition;
 use F0ska\AutoGridBundle\Query\Filter\StartsWithCondition;
 use F0ska\AutoGridBundle\Query\GridQueryFactory;
-use F0ska\AutoGridBundle\Query\QueryBuilderHelper;
+use F0ska\AutoGridBundle\Query\RecordQueryBuilder;
 use F0ska\AutoGridBundle\Query\Search\DefaultSearch;
 use F0ska\AutoGridTestBundle\Doctrine\DeviceSerial;
 use F0ska\AutoGridTestBundle\Entity\BasicExample;
@@ -92,7 +91,7 @@ class GridQueryTest extends KernelTestCase
 
     public static function toManyRestrictions(): iterable
     {
-        $join = static fn(QueryBuilder $builder): QueryBuilder => $builder
+        $join = static fn(RecordQueryBuilder $builder): RecordQueryBuilder => $builder
             ->innerJoin($builder->getRootAliases()[0] . '.devices', 'own')
             ->setParameter('device', 'Device%');
 
@@ -107,7 +106,7 @@ class GridQueryTest extends KernelTestCase
         ];
         yield 'condition with a join of its own' => [static function (self $test) use ($join): array {
             self::getContainer()->set(ExactCondition::class, new CallbackCondition(
-                static function (QueryBuilder $builder) use ($join): string {
+                static function (RecordQueryBuilder $builder) use ($join): string {
                     $join($builder);
 
                     return 'own.name LIKE :device';
@@ -119,7 +118,7 @@ class GridQueryTest extends KernelTestCase
         }];
         yield 'search service with a join of its own' => [static function () use ($join): array {
             self::getContainer()->set(DefaultSearch::class, new CallbackSearch(
-                static fn(QueryBuilder $builder) => $join($builder)->andWhere('own.name LIKE :device')
+                static fn(RecordQueryBuilder $builder) => $join($builder)->andWhere('own.name LIKE :device')
             ));
 
             return [['search' => ['term' => 'x']], []];
@@ -135,10 +134,14 @@ class GridQueryTest extends KernelTestCase
             $this->createDevice(name: $name, model: 'other'),
             $this->createDevice(name: 'other', model: $model),
         ]);
-        $arguments = ['context' => ['devices.name' => $name, 'devices.model' => $model]];
+        $unmarked = $this->createShipment('3', devices: [$this->createDevice(name: $name, model: $model)]);
+        $match->setNote($this->token);
+        $split->setNote($this->token);
+        $this->flush();
+        $arguments = ['context' => ['devices.name' => $name, 'note' => $this->token, 'devices.model' => $model]];
 
         $this->assertPage([$match], $this->readPage(ShipmentExample::class, [], ...$arguments));
-        foreach ([[$match, 0], [$split, 1]] as [$shipment, $errors]) {
+        foreach ([[$match, 0], [$split, 1], [$unmarked, 1]] as [$shipment, $errors]) {
             $grid = $this->createGrid(
                 ShipmentExample::class,
                 'items',
@@ -153,7 +156,7 @@ class GridQueryTest extends KernelTestCase
     public function testSubqueryOfRecordWithAssociationAsIdentifier(): void
     {
         self::getContainer()->set(StartsWithCondition::class, new CallbackCondition(
-            static function (QueryBuilder $builder, string $path, mixed $value): string {
+            static function (RecordQueryBuilder $builder, string $path, mixed $value): string {
                 $builder
                     ->innerJoin($builder->getRootAliases()[0] . '.shipment', 'own')
                     ->innerJoin('own.devices', 'device')
@@ -175,7 +178,7 @@ class GridQueryTest extends KernelTestCase
     public function testDirectRestrictionsShareOneJoinAndAddNoSubquery(): void
     {
         self::getContainer()->set(StartsWithCondition::class, new CallbackCondition(
-            static function (QueryBuilder $builder, string $path, mixed $value): string {
+            static function (RecordQueryBuilder $builder, string $path, mixed $value): string {
                 $parameter = 'value' . substr(sha1($path), 0, 8);
                 $builder->distinct()->setParameter($parameter, $value);
 
@@ -207,7 +210,7 @@ class GridQueryTest extends KernelTestCase
     public function testConditionWithOwnJoinDoesNotChangeOtherFilters(): void
     {
         self::getContainer()->set(StartsWithCondition::class, new CallbackCondition(
-            static function (QueryBuilder $builder, string $path, mixed $value): string {
+            static function (RecordQueryBuilder $builder, string $path, mixed $value): string {
                 $root = $builder->getRootAliases()[0];
                 $builder
                     ->innerJoin($root . '.devices', 'own')
@@ -239,7 +242,7 @@ class GridQueryTest extends KernelTestCase
     public function testJoinForAdditionalFieldDoesNotDropMatchesOfTheField(): void
     {
         self::getContainer()->set(StartsWithCondition::class, new CallbackCondition(
-            static function (QueryBuilder $builder, string $path, mixed $value): string {
+            static function (RecordQueryBuilder $builder, string $path, mixed $value): string {
                 $parameter = 'value' . substr(sha1($path), 0, 8);
                 $builder->setParameter($parameter, $value);
                 if (!str_ends_with($path, '.note')) {
@@ -264,7 +267,7 @@ class GridQueryTest extends KernelTestCase
     public function testConditionThatReturnsNullRestrictsNothing(): void
     {
         self::getContainer()->set(StartsWithCondition::class, new CallbackCondition(
-            static function (QueryBuilder $builder): null {
+            static function (RecordQueryBuilder $builder): null {
                 $builder->andWhere('1 = :none')->setParameter('none', 0)->groupBy($builder->getRootAliases()[0]);
 
                 return null;
@@ -291,7 +294,7 @@ class GridQueryTest extends KernelTestCase
         }
         $expected = [$containers['c'], $containers['a'], $containers['d']];
         self::getContainer()->set(DefaultSearch::class, new CallbackSearch(
-            static function (QueryBuilder $builder) use ($expected, $hasOwnJoin): void {
+            static function (RecordQueryBuilder $builder) use ($expected, $hasOwnJoin): void {
                 $root = $builder->getRootAliases()[0];
                 $builder
                     ->andWhere($root . '.id IN (:ids)')
@@ -319,13 +322,10 @@ class GridQueryTest extends KernelTestCase
     public function testOrderOfSearchServiceCanUseToOnePath(): void
     {
         self::getContainer()->set(DefaultSearch::class, new CallbackSearch(
-            static fn(QueryBuilder $builder, string $term) => $builder
+            static fn(RecordQueryBuilder $builder, string $term) => $builder
                 ->andWhere($builder->getRootAliases()[0] . '.note = :note')
                 ->setParameter('note', $term)
-                ->orderBy(
-                    self::getContainer()->get(QueryBuilderHelper::class)->resolvePath($builder, 'warehouse.name'),
-                    'DESC'
-                )
+                ->orderBy($builder->resolvePath('warehouse.name'), 'DESC')
         ));
         foreach (['1' => 'a', '3' => 'b', '2' => 'b'] as $reference => $warehouse) {
             $this->createShipment((string) $reference, $this->createWarehouse($warehouse))->setNote($this->token);
@@ -338,7 +338,7 @@ class GridQueryTest extends KernelTestCase
     }
 
     /**
-     * @param Closure(QueryBuilder): void $search
+     * @param Closure(RecordQueryBuilder): void $search
      */
     #[DataProvider('unusableSearches')]
     public function testUnusableChangeOfSearchServiceFails(Closure $search, string $message): void
@@ -356,23 +356,23 @@ class GridQueryTest extends KernelTestCase
     public static function unusableSearches(): iterable
     {
         yield 'grouping without subquery' => [
-            static fn(QueryBuilder $builder) => $builder->groupBy($builder->getRootAliases()[0]),
+            static fn(RecordQueryBuilder $builder) => $builder->groupBy($builder->getRootAliases()[0]),
             'groupBy() or having()',
         ];
         yield 'order on own join' => [
-            static fn(QueryBuilder $builder) => $builder
+            static fn(RecordQueryBuilder $builder) => $builder
                 ->innerJoin($builder->getRootAliases()[0] . '.devices', 'own')
                 ->orderBy('own.name'),
             'alias "own"',
         ];
         yield 'order on a select' => [
-            static fn(QueryBuilder $builder) => $builder
+            static fn(RecordQueryBuilder $builder) => $builder
                 ->addSelect(sprintf('LENGTH(%s.reference) AS HIDDEN relevance', $builder->getRootAliases()[0]))
                 ->orderBy('relevance'),
             'alias "relevance"',
         ];
         yield 'repeated parameter name' => [
-            static fn(QueryBuilder $builder) => $builder
+            static fn(RecordQueryBuilder $builder) => $builder
                 ->andWhere($builder->getRootAliases()[0] . '.reference = :scope')
                 ->setParameter('scope', 'x'),
             'parameter "scope"',

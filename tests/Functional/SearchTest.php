@@ -14,7 +14,7 @@ namespace F0ska\AutoGridTestBundle\Tests\Functional;
 
 use F0ska\AutoGridBundle\Grid\GridContext;
 use F0ska\AutoGridBundle\Metadata\DefinitionProvider;
-use F0ska\AutoGridBundle\Query\QueryBuilderHelper;
+use F0ska\AutoGridBundle\Query\RecordQueryBuilder;
 use F0ska\AutoGridBundle\Request\SearchParameter;
 use F0ska\AutoGridTestBundle\Entity\CorporateClientExample;
 use F0ska\AutoGridTestBundle\Entity\CustomFormExample;
@@ -311,15 +311,15 @@ class SearchTest extends WebTestCase
         $entityManager->persist($noteMatch);
         $entityManager->persist($kept);
         $entityManager->flush();
-        $searchService = new CustomFormSearchService(self::getContainer()->get(QueryBuilderHelper::class));
+        $searchService = new CustomFormSearchService();
 
-        $normalBuilder = $entityManager->createQueryBuilder()
+        $normalBuilder = (new RecordQueryBuilder($entityManager))
             ->select('entity')
             ->from(CustomFormExample::class, 'entity');
         $searchService->apply($normalBuilder, $needle, ['title', 'note'], $this->createContext());
         $normalIds = array_map(static fn (CustomFormExample $entity): int => (int) $entity->getId(), $normalBuilder->getQuery()->getResult());
 
-        $negatedBuilder = $entityManager->createQueryBuilder()
+        $negatedBuilder = (new RecordQueryBuilder($entityManager))
             ->select('entity')
             ->from(CustomFormExample::class, 'entity');
         $searchService->apply($negatedBuilder, 'not ' . $needle, ['title', 'note'], $this->createContext());
