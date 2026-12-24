@@ -27,7 +27,7 @@ use Symfony\Component\DomCrawler\Form;
 
 class SearchTest extends WebTestCase
 {
-    private const ERROR_SELECTOR = '.alert-danger, .callout.alert, .message.is-danger';
+    private const ERROR_SELECTOR = '.alert-danger';
 
     public function testSearchFormRendersForSearchableEntity(): void
     {

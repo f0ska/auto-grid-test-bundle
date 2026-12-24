@@ -18,7 +18,7 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 
 class FilterTest extends WebTestCase
 {
-    private const ERROR_SELECTOR = '.alert-danger, .callout.alert, .message.is-danger';
+    private const ERROR_SELECTOR = '.alert-danger';
 
     public function testTextFiltering(): void
     {

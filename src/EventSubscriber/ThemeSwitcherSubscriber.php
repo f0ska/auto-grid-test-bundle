@@ -24,26 +24,6 @@ class ThemeSwitcherSubscriber implements EventSubscriberInterface
             'theme' => '@F0skaAutoGrid/bootstrap_5',
             'form_theme' => '@F0skaAutoGrid/bootstrap_5/form/layout.html.twig',
         ],
-        'auto-grid-bootstrap4' => [
-            'label' => 'Bootstrap 4',
-            'theme' => '@F0skaAutoGrid/bootstrap_4',
-            'form_theme' => '@F0skaAutoGrid/bootstrap_4/form/layout.html.twig',
-        ],
-        'auto-grid-bulma' => [
-            'label' => 'Bulma',
-            'theme' => '@F0skaAutoGrid/bulma',
-            'form_theme' => '@F0skaAutoGrid/bulma/form/layout.html.twig',
-        ],
-        'auto-grid-foundation' => [
-            'label' => 'Foundation',
-            'theme' => '@F0skaAutoGrid/foundation',
-            'form_theme' => '@F0skaAutoGrid/foundation/form/layout.html.twig',
-        ],
-        'auto-grid-flowbite' => [
-            'label' => 'Flowbite',
-            'theme' => '@F0skaAutoGrid/flowbite',
-            'form_theme' => '@F0skaAutoGrid/flowbite/form/layout.html.twig',
-        ],
     ];
 
     public static function getSubscribedEvents(): array

@@ -188,18 +188,4 @@ class EmbeddedModeTest extends WebTestCase
         $this->assertNotNull($createdComment);
         $this->assertSame($userId, $createdComment->getAuthor()?->getId());
     }
-
-    public function testTabbedProfilePreservesSelectedTheme(): void
-    {
-        $client = static::createClient();
-        $crawler = $client->request('GET', '/auto-grid-bulma/relations');
-        $this->assertResponseIsSuccessful();
-
-        $profileUrl = $crawler->filter('a[href*="/relations/users/"][href*="/view"]')->first()->attr('href');
-        $this->assertStringContainsString('/auto-grid-bulma/relations/users/', $profileUrl);
-
-        $crawler = $client->request('GET', $profileUrl);
-        $articlesUrl = $crawler->selectLink('Articles')->link()->getUri();
-        $this->assertStringContainsString('/auto-grid-bulma/relations/users/', $articlesUrl);
-    }
 }

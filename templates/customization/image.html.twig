@@ -1,16 +1,5 @@
 {% if (value is null) %}
     -
 {% else %}
-    {% set currentTheme = agt_current_theme()|default('auto-grid') %}
-    {% set imgClass = 'img-fluid' %}
-
-    {% if currentTheme == 'auto-grid-bulma' %}
-        {% set imgClass = 'image' %}
-    {% elseif currentTheme == 'auto-grid-foundation' %}
-        {% set imgClass = 'thumbnail' %}
-    {% elseif currentTheme == 'auto-grid-flowbite' %}
-        {% set imgClass = 'max-w-full h-auto rounded-lg' %}
-    {% endif %}
-
-    <img src="data:image;base64,{{ value }}" class="{{ imgClass }}">
+    <img src="data:image;base64,{{ value }}" class="img-fluid">
 {% endif %}

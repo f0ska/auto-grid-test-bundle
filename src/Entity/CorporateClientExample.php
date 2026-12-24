@@ -36,7 +36,7 @@ use Symfony\Component\Form\Extension\Core\Type\ChoiceType;
 
 #[ORM\Entity(repositoryClass: CorporateClientExampleRepository::class)]
 #[Title("Corporate Clients Dashboard")]
-#[HtmlClass('table-sm is-narrow')]
+#[HtmlClass('table-sm')]
 #[AdvancedFilter(display: 'inline')]
 #[Searchable(fields: ['name', 'contactEmail'], fieldSelector: true)]
 class CorporateClientExample
@@ -75,7 +75,7 @@ class CorporateClientExample
     #[Label("Annual Revenue")]
     #[ValuePrefix("$ ")]
     #[Sortable]
-    #[ColumnHtmlClass(columnClass: 'text-end text-right has-text-right')]
+    #[ColumnHtmlClass(columnClass: 'text-end')]
     private ?string $revenue = null;
 
     #[ORM\Column(length: 20)]
@@ -97,7 +97,7 @@ class CorporateClientExample
     #[Position(5)]
     #[ValuePrefix("$ ")]
     #[ViewService('F0ska\AutoGridTestBundle\View\TaxViewServiceExample')]
-    #[ColumnHtmlClass(columnClass: 'text-end text-right has-text-right')]
+    #[ColumnHtmlClass(columnClass: 'text-end')]
     private ?string $tax = null;
 
     public function getId(): ?int

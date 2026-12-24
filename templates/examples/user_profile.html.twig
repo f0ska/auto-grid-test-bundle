@@ -6,11 +6,7 @@
 {% block content %}
     {% set currentTheme = agt_current_theme() %}
     {% set themeKeyMap = {
-        'auto-grid': 'bootstrap5',
-        'auto-grid-bootstrap4': 'bootstrap4',
-        'auto-grid-bulma': 'bulma',
-        'auto-grid-foundation': 'foundation',
-        'auto-grid-flowbite': 'flowbite'
+        'auto-grid': 'bootstrap5'
     } %}
     {% set theme = themeKeyMap[currentTheme] ?? 'bootstrap5' %}
     {% set themeParam = app.request.attributes.get('_theme') %}
@@ -52,71 +48,6 @@
             tab: 'nav-link',
             tabActive: 'nav-link active',
             content: 'p-4'
-        },
-        bootstrap4: {
-            shell: 'rounded border bg-white shadow-sm overflow-hidden',
-            shellHeader: 'p-4 pb-0',
-            headerRow: 'd-flex flex-wrap align-items-center justify-content-between',
-            eyebrow: 'text-uppercase small font-weight-bold text-secondary mb-1',
-            title: 'h3 mb-1',
-            muted: 'text-muted',
-            actions: 'd-flex flex-wrap',
-            btnBack: 'btn btn-sm btn-outline-secondary mr-2 mb-2',
-            btnPrimary: 'btn btn-sm btn-primary mr-2 mb-2',
-            btnSoft: 'btn btn-sm btn-outline-primary mr-2 mb-2',
-            tabs: 'nav nav-tabs mt-4 mb-0',
-            tab: 'nav-link',
-            tabActive: 'nav-link active',
-            content: 'p-4'
-        },
-        bulma: {
-            shell: 'box',
-            shellHeader: '',
-            headerRow: 'is-flex is-flex-wrap-wrap is-justify-content-space-between is-align-items-center',
-            eyebrow: 'is-size-7 has-text-grey has-text-weight-semibold is-uppercase mb-1',
-            title: 'title is-4 mb-1',
-            muted: 'has-text-grey',
-            actions: 'buttons are-small mb-0',
-            btnBack: 'button is-light',
-            btnPrimary: 'button is-primary',
-            btnSoft: 'button is-link is-light',
-            tabs: 'tabs is-boxed mt-5 mb-0',
-            tab: '',
-            tabActive: 'is-active',
-            content: 'pt-5'
-        },
-        foundation: {
-            shell: 'callout',
-            shellHeader: '',
-            headerRow: 'grid-x grid-margin-x align-middle',
-            eyebrow: 'text-uppercase small text-secondary margin-bottom-1',
-            title: 'h3 margin-bottom-0',
-            muted: 'text-secondary',
-            actions: 'button-group small align-right',
-            btnBack: 'button secondary hollow',
-            btnPrimary: 'button primary',
-            btnSoft: 'button primary hollow',
-            tabs: 'menu tabs',
-            tabsStyle: 'margin-top: 1.75rem;',
-            tab: 'tabs-title',
-            tabActive: 'is-active',
-            content: 'padding-top-2'
-        },
-        flowbite: {
-            shell: 'overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm',
-            shellHeader: 'p-6 pb-0',
-            headerRow: 'flex flex-wrap items-center justify-between gap-4',
-            eyebrow: 'mb-1 text-xs font-semibold uppercase tracking-wide text-gray-500',
-            title: 'mb-1 text-2xl font-semibold text-gray-900',
-            muted: 'text-sm text-gray-500',
-            actions: 'flex flex-wrap gap-2',
-            btnBack: 'inline-flex items-center rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-100',
-            btnPrimary: 'inline-flex items-center rounded-lg bg-blue-700 px-3 py-2 text-sm font-medium text-white hover:bg-blue-800',
-            btnSoft: 'inline-flex items-center rounded-lg border border-blue-200 bg-blue-50 px-3 py-2 text-sm font-medium text-blue-700 hover:bg-blue-100',
-            tabs: 'flex flex-wrap mt-5 text-sm font-medium text-center text-gray-500 border-b border-gray-200 dark:border-gray-700 dark:text-gray-400',
-            tab: 'inline-block p-4 rounded-t-lg hover:text-gray-600 hover:bg-gray-50 dark:hover:bg-gray-800 dark:hover:text-gray-300',
-            tabActive: 'inline-block p-4 text-blue-600 bg-gray-100 rounded-t-lg active dark:bg-gray-800 dark:text-blue-500',
-            content: 'p-4 sm:p-6'
         }
     }[theme] %}
 
@@ -131,12 +62,12 @@
     <section class="{{ ui.shell }}">
         <div class="{{ ui.shellHeader }}">
             <div class="{{ ui.headerRow }}">
-                <div class="{{ theme == 'foundation' ? 'cell medium-6' }}">
+                <div>
                     <div class="{{ ui.eyebrow }}">Embedded AutoGrid profile</div>
                     <h1 class="{{ ui.title }}">User profile: {{ user.username }}</h1>
                     <div class="{{ ui.muted }}">{{ user.email }}</div>
                 </div>
-                <div class="{{ theme == 'foundation' ? 'cell medium-6' }}">
+                <div>
                     <div class="{{ ui.actions }}">
                         <a class="{{ ui.btnBack }}" href="{{ path('auto_grid_test_relations', relationRouteParams) }}">
                             Back to relations
@@ -172,33 +103,13 @@
                 </div>
             </div>
 
-            {% if theme == 'bulma' %}
-                <nav class="{{ ui.tabs }}" aria-label="User profile sections">
-                    <ul>
-                        {% for tab in tabs %}
-                            <li class="{{ activeTab == tab.code ? ui.tabActive }}">
-                                <a href="{{ path(tab.route, routeParams) }}">{{ tab.label }}</a>
-                            </li>
-                        {% endfor %}
-                    </ul>
-                </nav>
-            {% elseif theme == 'foundation' %}
-                <ul class="{{ ui.tabs }}" style="{{ ui.tabsStyle }}" aria-label="User profile sections">
-                    {% for tab in tabs %}
-                        <li class="{{ ui.tab }} {{ activeTab == tab.code ? ui.tabActive }}">
-                            <a href="{{ path(tab.route, routeParams) }}">{{ tab.label }}</a>
-                        </li>
-                    {% endfor %}
-                </ul>
-            {% else %}
-                <nav class="{{ ui.tabs }}" aria-label="User profile sections">
-                    {% for tab in tabs %}
-                        <a class="{{ activeTab == tab.code ? ui.tabActive : ui.tab }}"
-                           href="{{ path(tab.route, routeParams) }}"
-                        >{{ tab.label }}</a>
-                    {% endfor %}
-                </nav>
-            {% endif %}
+            <nav class="{{ ui.tabs }}" aria-label="User profile sections">
+                {% for tab in tabs %}
+                    <a class="{{ activeTab == tab.code ? ui.tabActive : ui.tab }}"
+                       href="{{ path(tab.route, routeParams) }}"
+                    >{{ tab.label }}</a>
+                {% endfor %}
+            </nav>
         </div>
         <div class="{{ ui.content }}">
             {{ ag_render(grid) }}

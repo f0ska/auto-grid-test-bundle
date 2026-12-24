@@ -29,11 +29,7 @@ class SmokeTest extends WebTestCase
     public static function demoRoutesProvider(): array
     {
         $themes = [
-            'auto-grid',
-            'auto-grid-bootstrap4',
-            'auto-grid-bulma',
-            'auto-grid-foundation',
-            'auto-grid-flowbite'
+            'auto-grid'
         ];
 
         $pages = [

@@ -16,7 +16,7 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 
 class ErrorFlowTest extends WebTestCase
 {
-    private const ERROR_SELECTOR = '.alert-danger, .callout.alert, .message.is-danger';
+    private const ERROR_SELECTOR = '.alert-danger';
 
     public function testInvalidActionShowsGridErrorState(): void
     {
