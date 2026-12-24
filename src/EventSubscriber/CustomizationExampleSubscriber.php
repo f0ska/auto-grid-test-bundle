@@ -37,12 +37,12 @@ final class CustomizationExampleSubscriber implements EventSubscriberInterface
     public function shuffleColumns(CustomizeEvent $event): void
     {
         $grid = $event->getGrid();
-        $fields = $grid->definition->fields;
+        $fields = $grid->fields;
         shuffle($fields);
 
-        $event->setGrid($grid->with(definition: $grid->definition->with(
-            fields: $fields,
-            title: 'The order of the columns is random on each reload 😁'
-        )));
+        $event->setGrid($grid->withDefinition(
+            title: 'The order of the columns is random on each reload 😁',
+            fields: $fields
+        ));
     }
 }

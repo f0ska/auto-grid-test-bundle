@@ -14,7 +14,7 @@ namespace F0ska\AutoGridTestBundle\Tests\Functional;
 
 use Closure;
 use Doctrine\DBAL\Connection;
-use F0ska\AutoGridBundle\Definition\SelectableAction;
+use F0ska\AutoGridBundle\Attribute\Entity\MassAction;
 use F0ska\AutoGridBundle\Event\CustomizeEvent;
 use F0ska\AutoGridBundle\Event\MassEvent;
 use F0ska\AutoGridBundle\Exception\InvalidDefinitionException;
@@ -57,10 +57,7 @@ class IdentifierTest extends KernelTestCase
         self::getContainer()->get('event_dispatcher')->addListener(
             CustomizeEvent::EVENT_NAME,
             static function (CustomizeEvent $event): void {
-                $grid = $event->getGrid();
-                $event->setGrid($grid->with(definition: $grid->definition->with(
-                    massActions: ['mark' => new SelectableAction('Mark', 'mark')]
-                )));
+                $event->setGrid($event->getGrid()->withDefinition(massActions: [new MassAction('Mark')]));
             }
         );
         $query = static fn(string $action, array $parameters): array => [
@@ -268,10 +265,7 @@ class IdentifierTest extends KernelTestCase
         $entityManager->flush();
         $dispatcher = self::getContainer()->get('event_dispatcher');
         $dispatcher->addListener(CustomizeEvent::EVENT_NAME, static function (CustomizeEvent $event): void {
-            $grid = $event->getGrid();
-            $event->setGrid($grid->with(definition: $grid->definition->with(
-                massActions: ['mark' => new SelectableAction('Mark', 'mark')]
-            )));
+            $event->setGrid($event->getGrid()->withDefinition(massActions: [new MassAction('Mark')]));
         });
         $selected = [];
         $dispatcher->addListener(MassEvent::EVENT_NAME, static function (MassEvent $event) use (&$selected): void {

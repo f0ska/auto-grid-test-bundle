@@ -17,9 +17,9 @@ use DateTimeImmutable;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\ORM\Query\Parameter;
 use Doctrine\ORM\QueryBuilder;
-use F0ska\AutoGridBundle\Definition\RowActionRule;
-use F0ska\AutoGridBundle\Definition\SearchDefinition;
-use F0ska\AutoGridBundle\Definition\SelectableAction;
+use F0ska\AutoGridBundle\Attribute\Entity\MassAction;
+use F0ska\AutoGridBundle\Attribute\Entity\RowActionPermission;
+use F0ska\AutoGridBundle\Attribute\Entity\Searchable;
 use F0ska\AutoGridBundle\Event\CustomizeEvent;
 use F0ska\AutoGridBundle\Event\ExportEvent;
 use F0ska\AutoGridBundle\Event\MassEvent;
@@ -303,7 +303,7 @@ class GridQueryTest extends KernelTestCase
             }
         ));
         $this->customize(static fn($definition) => $definition->with(
-            search: new SearchDefinition(['name'], DefaultSearch::class),
+            search: new Searchable(['name']),
             defaultOrder: ['name' => 'desc']
         ));
 
@@ -443,8 +443,8 @@ class GridQueryTest extends KernelTestCase
     {
         $this->useVoter('record.mark', static fn(BasicExample $record): bool => (bool) $record->isEnabled());
         $this->customize(static fn($definition) => $definition->with(
-            rowActionRules: [new RowActionRule('record.mark', ['mark'])],
-            massActions: ['mark' => new SelectableAction('Mark', 'mark')]
+            rowActionPermissions: [new RowActionPermission('record.mark', ['mark'])],
+            massActions: [new MassAction('Mark')]
         ));
         $events = [];
         $this->listen(MassEvent::EVENT_NAME, static function (MassEvent $event) use (&$events): void {

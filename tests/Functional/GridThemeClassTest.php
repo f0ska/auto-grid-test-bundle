@@ -12,7 +12,7 @@ declare(strict_types=1);
 
 namespace F0ska\AutoGridTestBundle\Tests\Functional;
 
-use F0ska\AutoGridBundle\Definition\ColumnHtmlClasses;
+use F0ska\AutoGridBundle\Attribute\EntityField\ColumnHtmlClass;
 use F0ska\AutoGridBundle\Definition\FieldDefinition;
 use F0ska\AutoGridBundle\Definition\FieldKind;
 use F0ska\AutoGridBundle\Twig\Extension as AutoGridExtension;
@@ -55,12 +55,12 @@ class GridThemeClassTest extends WebTestCase
             kind: FieldKind::Virtual,
             label: 'Name',
             property: 'name',
-            htmlClasses: new ColumnHtmlClasses(column: 'w-25', header: 'text-end')
+            htmlClasses: new ColumnHtmlClass('w-25', 'text-end')
         );
 
         $this->assertSame('align-middle w-25 text-end', $extension->agColumnClass($field, 'header', 'align-middle'));
 
-        $field = $field->with(htmlClasses: $field->htmlClasses->with(override: true));
+        $field = $field->with(htmlClasses: new ColumnHtmlClass('w-25', 'text-end', override: true));
 
         $this->assertSame('w-25 text-end', $extension->agColumnClass($field, 'header', 'align-middle'));
     }

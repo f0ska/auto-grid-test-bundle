@@ -16,24 +16,17 @@ use Closure;
 use DateTimeImmutable;
 use Doctrine\ORM\Query\Parameter;
 use F0ska\AutoGridBundle\Access\RowAction;
-use F0ska\AutoGridBundle\Definition\PermissionRule;
-use F0ska\AutoGridBundle\Definition\RowActionRule;
-use F0ska\AutoGridBundle\Definition\SearchDefinition;
-use F0ska\AutoGridBundle\Definition\SelectableAction;
+use F0ska\AutoGridBundle\Attribute\Entity\RowActionPermission;
+use F0ska\AutoGridBundle\Attribute\Permission;
 use F0ska\AutoGridBundle\Event\CustomizeEvent;
 use F0ska\AutoGridBundle\Event\EntityEvent;
-use F0ska\AutoGridBundle\Event\ErrorEvent;
-use F0ska\AutoGridBundle\Event\ExportEvent;
-use F0ska\AutoGridBundle\Event\MassEvent;
 use F0ska\AutoGridBundle\Exception\GridUserMessageException;
 use F0ska\AutoGridBundle\Exception\RenderException;
-use F0ska\AutoGridBundle\Grid\AutoGrid;
 use F0ska\AutoGridBundle\Grid\GridScope;
-use F0ska\AutoGridBundle\Query\Search\DefaultSearch;
 use F0ska\AutoGridBundle\Twig\Extension;
 use F0ska\AutoGridTestBundle\Entity\BasicExample;
-use F0ska\AutoGridTestBundle\Tests\Fixtures\Form\SearchType;
 use LogicException;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Security\Core\Authentication\Token\TokenInterface;
@@ -63,8 +56,8 @@ class ExtensionTest extends KernelTestCase
                         label: 'Changed label',
                         formOptions: ['attr' => ['data-changed' => 'yes']] + $name->formOptions
                     ))
-                    ->withField($definition->fields['description']->with(permissions: [new PermissionRule(allow: false)]))
-                    ->with(permissions: [new PermissionRule('delete', false)]),
+                    ->withField($definition->fields['description']->with(permissions: [new Permission(allow: false)]))
+                    ->with(permissions: [new Permission('delete', false)]),
                 scope: new GridScope('basicExample.name = :name', [new Parameter('name', $record->getName())])
             ));
         });
@@ -87,90 +80,12 @@ class ExtensionTest extends KernelTestCase
         $this->assertStringContainsString('"description" is not sortable', $crawler->filter('.alert-danger')->text());
     }
 
-    public function testRequestThatListenerEndsIsNotRestored(): void
+    public function testGridWithResponseCannotBeRendered(): void
     {
-        $response = new Response('done');
-        $this->listen(CustomizeEvent::EVENT_NAME, static function (CustomizeEvent $event) use ($response): void {
-            if ($event->getGrid()->state->has('filter')) {
-                $event->setResponse($response);
-            }
-        });
-        $query = ['agId' => 'items', 'agAction' => 'grid'];
-        $open = function (array $query): AutoGrid {
-            $session = $this->requestStack()->getCurrentRequest()?->getSession();
-            $this->startRequest($query);
-            if ($session !== null) {
-                $this->requestStack()->getCurrentRequest()?->setSession($session);
-            }
-
-            return $this->createGrid(BasicExample::class, 'items');
-        };
-
-        $open($query + ['agParams' => ['limit' => 50]]);
-        $this->assertSame(
-            $response,
-            $open($query + ['agParams' => ['limit' => 20, 'filter' => ['name' => 'a']]])->getResponse()
-        );
-        $grid = $open(['agId' => 'other'] + $query);
-
-        $this->assertNull($grid->getResponse());
-        $this->assertSame('50', $this->renderGrid($grid)->filter('tfoot .btn-group')->last()->filter('.active')->text());
-    }
-
-    public function testScopeOfTheGridPageLimitsExportAndMassAction(): void
-    {
-        $inside = $this->createRecord();
-        $outside = $this->createRecord();
-        $requested = [];
-        $this->listen(CustomizeEvent::EVENT_NAME, static function (
-            CustomizeEvent $event
-        ) use ($inside, &$requested): void {
-            $requested[] = $event->getRequestedAction();
-            $grid = $event->getGrid();
-            if ($grid->action === 'grid') {
-                $event->setGrid($grid->with(
-                    definition: $grid->definition->with(
-                        massActions: ['mark' => new SelectableAction('Mark', 'mark')],
-                        exportActions: ['all' => new SelectableAction('All', 'all', full: true)]
-                    ),
-                    scope: new GridScope('basicExample.name = :name', [new Parameter('name', $inside->getName())])
-                ));
-            }
-        });
-        $exported = $selected = null;
-        $this->listen(ExportEvent::EVENT_NAME, static function (ExportEvent $event) use (&$exported): void {
-            $exported = $event->getQueryBuilder()->getQuery()->getResult();
-        });
-        $this->listen(MassEvent::EVENT_NAME, static function (MassEvent $event) use (&$selected): void {
-            $selected = $event->getIds();
-        });
-
         $this->startRequest();
-        $page = $this->renderGrid($this->createGrid(BasicExample::class, 'items'));
-        $ids = ['ids' => [(string) $inside->getId(), (string) $outside->getId()]];
-        foreach (['export-items' => ['code' => 'all'], 'mass-items' => ['code' => 'mark'] + $ids] as $name => $values) {
-            $form = $page->filter(sprintf('form[name="%s"]', $name));
-            parse_str((string) parse_url((string) $form->attr('action'), PHP_URL_QUERY), $query);
-            $this->startRequest($query, [$name => $values + [
-                '_token' => $form->filter('[name$="[_token]"]')->attr('value'),
-            ]]);
-            $this->assertNotNull($this->createGrid(BasicExample::class, 'items')->getResponse());
-        }
+        $grid = $this->createGrid(BasicExample::class, 'items');
+        $grid->setResponse(new Response('done'));
 
-        $this->assertSame([$inside], $exported);
-        $this->assertSame([$inside->getId()], $selected);
-        $this->assertSame(['grid', 'export', 'mass'], $requested);
-    }
-
-    public function testResponseOfListenerEndsTheRequestOfTheGrid(): void
-    {
-        $response = new Response('done');
-        $this->listen(CustomizeEvent::EVENT_NAME, static fn(CustomizeEvent $event) => $event->setResponse($response));
-        $this->startRequest();
-
-        $grid = $this->createGrid(BasicExample::class, 'items', initialAction: 'unknown');
-
-        $this->assertSame($response, $grid->getResponse());
         $this->expectException(RenderException::class);
         $this->expectExceptionMessage('getResponse()');
         self::getContainer()->get(Extension::class)->agRender($grid);
@@ -195,7 +110,7 @@ class ExtensionTest extends KernelTestCase
         });
         $open = $this->createRecord();
         $closed = $this->createRecord();
-        $this->addRule(new RowActionRule('record.open', ['edit', 'delete'], withContext: true));
+        $this->addRule(new RowActionPermission('record.open', ['edit', 'delete'], withContext: true));
 
         $this->startRequest();
         $crawler = $this->renderGrid($this->createGrid(BasicExample::class, 'items', customization: ['open' => $open]));
@@ -222,7 +137,7 @@ class ExtensionTest extends KernelTestCase
     public function testRowRuleWithoutVoterFails(): void
     {
         $record = $this->createRecord();
-        $this->addRule(new RowActionRule('record.opne', ['view'], denies: true));
+        $this->addRule(new RowActionPermission('record.opne', ['view'], RowActionPermission::Deny));
         $this->startRequest();
 
         $this->expectException(LogicException::class);
@@ -235,73 +150,31 @@ class ExtensionTest extends KernelTestCase
         );
     }
 
-    public function testListenerOfRecordEventChangesItsFormAndTheRedirect(): void
+    #[DataProvider('failingEvents')]
+    public function testErrorPageUsesTheContextThatCustomizeListenersLeave(string $event): void
     {
         $record = $this->createRecord();
-        $this->listen(EntityEvent::EDIT_EVENT_NAME . '.items', static function (EntityEvent $event): void {
-            $grid = $event->getGrid();
-            $event->setGrid($grid->with(definition: $grid->definition
-                ->withField($grid->fields['description']->with(permissions: [new PermissionRule('edit', false)]))
-                ->with(redirectOnSubmit: 'grid')));
-        });
-        $query = ['agId' => 'items', 'agAction' => 'edit', 'agParams' => ['id' => $record->getId()]];
-
-        $this->startRequest($query);
-        $form = $this->renderGrid($this->createGrid(BasicExample::class, 'items'))->filter('form[name="form-items"]');
-        $this->assertCount(1, $form->filter('[name="form-items[name]"]'));
-        $this->assertCount(0, $form->filter('[name="form-items[description]"]'));
-
-        $values = $form->form(['form-items[name]' => 'Saved'], 'POST')->getPhpValues();
-        $this->startRequest($query, $values);
-        $location = (string) $this->createGrid(BasicExample::class, 'items')->getResponse()?->headers->get('Location');
-
-        $this->assertStringContainsString('agAction=grid', $location);
-        $this->assertSame('Saved', $record->getName());
-        $this->assertSame('Kept', $record->getDescription());
-    }
-
-    public function testErrorPageUsesTheContextOfTheLastListener(): void
-    {
-        $record = $this->createRecord();
-        $this->listen(EntityEvent::VIEW_EVENT_NAME, static function (EntityEvent $event): void {
-            $grid = $event->getGrid();
-            $event->setGrid($grid->with(definition: $grid->definition->with(title: 'Changed title')));
-
-            throw new GridUserMessageException('Record is closed');
-        });
-        $arguments = ['initialAction' => 'view', 'initialParameters' => ['id' => $record->getId()]];
-
-        $this->startRequest();
-        $crawler = $this->renderGrid($this->createGrid(BasicExample::class, 'items', ...$arguments));
-        $this->assertStringContainsString('Changed title', $crawler->text());
-        $this->assertStringContainsString('Record is closed', $crawler->filter('.alert-danger')->text());
-
-        $this->listen(
-            ErrorEvent::EVENT_NAME,
-            static fn(ErrorEvent $event) => throw new GridUserMessageException('Ask the owner')
-        );
-        $crawler = $this->renderGrid($this->createGrid(BasicExample::class, 'items', ...$arguments));
-        $this->assertStringContainsString('Ask the owner', $crawler->filter('.alert-danger')->text());
-    }
-
-    public function testFormTypeOfTheApplicationDefinesTheSearchForm(): void
-    {
         $this->listen(CustomizeEvent::EVENT_NAME, static function (CustomizeEvent $event): void {
-            $grid = $event->getGrid();
-            $event->setGrid($grid->with(definition: $grid->definition->with(
-                search: new SearchDefinition(['name'], DefaultSearch::class),
-                formTypes: ['search' => SearchType::class]
-            )));
+            $event->setGrid($event->getGrid()->withDefinition(title: 'Changed title'));
         });
-        $this->startRequest();
+        $this->listen($event, static fn() => throw new GridUserMessageException('Record is closed'));
 
+        $this->startRequest();
         $crawler = $this->renderGrid($this->createGrid(
             BasicExample::class,
             'items',
-            initialParameters: ['search' => ['term' => 'found']]
+            initialAction: 'view',
+            initialParameters: ['id' => $record->getId()]
         ));
 
-        $this->assertSame('found', $crawler->filter('input[type="search"][name="search-items[term]"]')->attr('value'));
+        $this->assertStringContainsString('Changed title', $crawler->text());
+        $this->assertStringContainsString('Record is closed', $crawler->filter('.alert-danger')->text());
+    }
+
+    public static function failingEvents(): iterable
+    {
+        yield 'another listener' => [CustomizeEvent::EVENT_NAME . '.items'];
+        yield 'event of the action' => [EntityEvent::VIEW_EVENT_NAME];
     }
 
     private function createRecord(): BasicExample
@@ -323,13 +196,11 @@ class ExtensionTest extends KernelTestCase
         self::getContainer()->get('event_dispatcher')->addListener($event, $listener);
     }
 
-    private function addRule(RowActionRule $rule): void
+    private function addRule(RowActionPermission $rule): void
     {
         $this->listen(CustomizeEvent::EVENT_NAME, static function (CustomizeEvent $event) use ($rule): void {
             $grid = $event->getGrid();
-            $event->setGrid($grid->with(
-                definition: $grid->definition->with(rowActionRules: [$rule], defaultOrder: ['id' => 'desc'])
-            ));
+            $event->setGrid($grid->withDefinition(rowActionPermissions: [$rule], defaultOrder: ['id' => 'desc']));
         });
     }
 

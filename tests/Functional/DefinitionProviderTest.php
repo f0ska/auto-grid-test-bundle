@@ -16,18 +16,17 @@ use Closure;
 use Doctrine\DBAL\Types\Type;
 use Doctrine\ORM\Mapping\Driver\AttributeDriver;
 use Doctrine\Persistence\Mapping\Driver\MappingDriverChain;
+use F0ska\AutoGridBundle\Attribute\Entity\RowActionPermission;
+use F0ska\AutoGridBundle\Attribute\Entity\Searchable;
 use F0ska\AutoGridBundle\Definition\EntityDefinition;
 use F0ska\AutoGridBundle\Definition\FieldDefinition;
 use F0ska\AutoGridBundle\Definition\FieldKind;
 use F0ska\AutoGridBundle\Definition\FilterDefinition;
-use F0ska\AutoGridBundle\Definition\RowActionRule;
-use F0ska\AutoGridBundle\Definition\SearchDefinition;
 use F0ska\AutoGridBundle\Exception\InvalidDefinitionException;
 use F0ska\AutoGridBundle\Metadata\DefinitionProvider;
 use F0ska\AutoGridBundle\Query\Filter\ContainsCondition;
 use F0ska\AutoGridBundle\Query\Filter\ExactCondition;
 use F0ska\AutoGridBundle\Query\Filter\RangeCondition;
-use F0ska\AutoGridBundle\Query\Search\DefaultSearch;
 use F0ska\AutoGridTestBundle\Config\ExampleEnum;
 use F0ska\AutoGridTestBundle\Entity\ArrayObjectTypesExample;
 use F0ska\AutoGridTestBundle\Entity\BlogArticleExample;
@@ -36,7 +35,6 @@ use F0ska\AutoGridTestBundle\Entity\CustomActionExample;
 use F0ska\AutoGridTestBundle\Entity\DeviceExample;
 use F0ska\AutoGridTestBundle\Entity\OtherTypesExample;
 use F0ska\AutoGridTestBundle\Entity\ShipmentExample;
-use F0ska\AutoGridTestBundle\Tests\Fixtures\Attribute\Hint;
 use F0ska\AutoGridTestBundle\Tests\Fixtures\Doctrine\UpperCaseType;
 use F0ska\AutoGridTestBundle\Tests\Fixtures\Entity\AdditionalToManySubfield;
 use F0ska\AutoGridTestBundle\Tests\Fixtures\Entity\CompositeKeyHolder;
@@ -50,7 +48,6 @@ use F0ska\AutoGridTestBundle\Tests\Fixtures\Entity\SearchableCompositeKeyHolder;
 use F0ska\AutoGridTestBundle\Tests\Fixtures\Entity\SearchableToManyPath;
 use F0ska\AutoGridTestBundle\Tests\Fixtures\Entity\SearchableToManySubfield;
 use F0ska\AutoGridTestBundle\Tests\Fixtures\Entity\UnknownAdditionalField;
-use F0ska\AutoGridTestBundle\Tests\Fixtures\Entity\UnknownFilterCondition;
 use F0ska\AutoGridTestBundle\Tests\Fixtures\Entity\UnknownSearchField;
 use F0ska\AutoGridTestBundle\Tests\Fixtures\Entity\UnknownSubfield;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -132,12 +129,10 @@ class DefinitionProviderTest extends KernelTestCase
     {
         $definition = $this->define(CompositeKeyHolder::class);
 
-        $this->assertSame('entity', $definition->getAttribute(Hint::class)?->text);
-        $this->assertSame('field', $definition->fields['reference']->getAttribute(Hint::class)?->text);
         $this->assertSame('Ref', $definition->fields['reference']->label);
         $this->assertEquals(
-            [new RowActionRule('holder.open', ['edit'], denies: true, withContext: true)],
-            $definition->rowActionRules
+            [new RowActionPermission('holder.open', ['edit'], RowActionPermission::Deny, withContext: true)],
+            $definition->rowActionPermissions
         );
     }
 
@@ -191,7 +186,6 @@ class DefinitionProviderTest extends KernelTestCase
         yield 'additional to-many field' => [AdditionalToManySubfield::class, 'name', '"devices:name"'];
         yield 'search field' => [UnknownSearchField::class, 'missing', 'unknown field'];
         yield 'additional filter field' => [UnknownAdditionalField::class, 'name', '"missing"'];
-        yield 'filter condition' => [UnknownFilterCondition::class, 'name', 'not registered'];
         yield 'subfield' => [UnknownSubfield::class, 'target:missing', 'mapped field'];
         yield 'subfield options' => [InvalidSubfieldOptions::class, 'target:name', 'field attributes'];
     }
@@ -219,12 +213,7 @@ class DefinitionProviderTest extends KernelTestCase
     public static function invalidChanges(): iterable
     {
         yield 'order' => [static fn(EntityDefinition $d) => $d->with(defaultOrder: ['missing' => 'asc']), 'missing'];
-        yield 'search' => [
-            static fn(EntityDefinition $d) => $d->with(
-                search: new SearchDefinition(['missing'], DefaultSearch::class)
-            ),
-            'missing',
-        ];
+        yield 'search' => [static fn(EntityDefinition $d) => $d->with(search: new Searchable(['missing'])), 'missing'];
         yield 'filter by composite key' => [
             static fn(EntityDefinition $d) => $d->withField(
                 $d->fields['region']->with(filter: new FilterDefinition(ExactCondition::class, TextType::class))

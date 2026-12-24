@@ -98,9 +98,11 @@ class GridStateTest extends KernelTestCase
         $this->startRequest($pages);
         $session = $this->requestStack()->getSession();
         $this->createGrid(BasicExample::class, 'items');
-        $this->startRequest(['agAction' => 'filter'] + $pages);
-        $this->requestStack()->getCurrentRequest()?->setSession($session);
-        $this->createGrid(BasicExample::class, 'items');
+        foreach ([['agAction' => 'filter'], ['agAction' => 'view', 'agParams' => ['id' => 0]]] as $notPage) {
+            $this->startRequest($notPage + $pages);
+            $this->requestStack()->getCurrentRequest()?->setSession($session);
+            $this->createGrid(BasicExample::class, 'items');
+        }
 
         $this->startRequest(['agId' => 'other', 'agAction' => 'grid']);
         $this->requestStack()->getCurrentRequest()?->setSession($session);
