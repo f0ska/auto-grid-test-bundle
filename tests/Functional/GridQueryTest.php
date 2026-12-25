@@ -513,9 +513,10 @@ class GridQueryTest extends KernelTestCase
     #[DataProvider('exports')]
     public function testExportedRecordsAndTheirOrder(string $code, array $expected): void
     {
-        $exported = null;
-        $this->listen(ExportEvent::EVENT_NAME, static function (ExportEvent $event) use (&$exported): void {
+        $exported = $iterated = null;
+        $this->listen(ExportEvent::EVENT_NAME, static function (ExportEvent $event) use (&$exported, &$iterated): void {
             $exported = $event->getQueryBuilder()->getQuery()->getResult();
+            $iterated = iterator_to_array($event->getQueryBuilder()->getQuery()->toIterable(), false);
         });
         $warehouse = $this->createWarehouse();
         $other = $this->createWarehouse();
@@ -556,6 +557,7 @@ class GridQueryTest extends KernelTestCase
         $this->assertNotNull($grid->getResponse());
         $this->assertContainsOnlyInstancesOf(ShipmentExample::class, $exported);
         $this->assertSame($expected, $this->getReferences($exported));
+        $this->assertSame($exported, $iterated);
     }
 
     public static function exports(): iterable
