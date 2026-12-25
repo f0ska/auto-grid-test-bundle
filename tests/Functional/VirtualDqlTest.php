@@ -20,7 +20,7 @@ class VirtualDqlTest extends WebTestCase
     public function testVirtualDqlFieldsAreLoaded(): void
     {
         $client = static::createClient();
-        $crawler = $client->request('GET', '/auto-grid/blog');
+        $crawler = $client->request('GET', '/auto-grid-bootstrap/blog');
 
         $this->assertResponseIsSuccessful();
 
@@ -36,7 +36,7 @@ class VirtualDqlTest extends WebTestCase
     public function testVirtualDqlSorting(): void
     {
         $client = static::createClient();
-        $crawler = $client->request('GET', '/auto-grid/blog');
+        $crawler = $client->request('GET', '/auto-grid-bootstrap/blog');
         $this->assertResponseIsSuccessful();
 
         $sortCommentsAscLink = $crawler
@@ -53,7 +53,7 @@ class VirtualDqlTest extends WebTestCase
     public function testArticleGridColumnOrderPreservesAssociatedSubfieldPositions(): void
     {
         $client = static::createClient();
-        $crawler = $client->request('GET', '/auto-grid/blog');
+        $crawler = $client->request('GET', '/auto-grid-bootstrap/blog');
         $this->assertResponseIsSuccessful();
 
         $articlesTable = $this->findTableByHeader($crawler, 'Comments');

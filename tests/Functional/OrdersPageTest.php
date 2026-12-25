@@ -82,7 +82,7 @@ class OrdersPageTest extends WebTestCase
         $new = $this->createOrder(OrderStatus::New);
         $shipped = $this->createOrder(OrderStatus::Shipped);
 
-        $this->client->request('POST', '/auto-grid/orders?' . http_build_query([
+        $this->client->request('POST', '/auto-grid-bootstrap/orders?' . http_build_query([
             'agId' => 'orders',
             'agAction' => 'ship',
             'agParams' => ['id' => (string) $new->getId()],
@@ -90,7 +90,7 @@ class OrdersPageTest extends WebTestCase
         $this->assertSelectorExists('.alert-danger');
         $this->assertSame(OrderStatus::New, $this->read($new)->getStatus());
 
-        $this->client->request('GET', sprintf('/auto-grid/orders/%s/packing-slip', $new->getId()));
+        $this->client->request('GET', sprintf('/auto-grid-bootstrap/orders/%s/packing-slip', $new->getId()));
         $this->assertFalse($this->client->getResponse()->isSuccessful());
 
         $this->cancel($shipped);
@@ -110,7 +110,7 @@ class OrdersPageTest extends WebTestCase
         $this->assertSame(OrderStatus::Shipped, $this->read($shipped)->getStatus());
 
         $this->runMassAction('start_packing', $new);
-        $this->assertResponseRedirects('/auto-grid/orders/picking-list');
+        $this->assertResponseRedirects('/auto-grid-bootstrap/orders/picking-list');
         $this->client->followRedirect();
         $this->assertSelectorTextContains('table', (string) $new->getNumber());
     }
@@ -153,7 +153,7 @@ class OrdersPageTest extends WebTestCase
 
     private function openList(SalesOrder $order): Crawler
     {
-        return $this->client->request('GET', '/auto-grid/orders?' . http_build_query([
+        return $this->client->request('GET', '/auto-grid-bootstrap/orders?' . http_build_query([
             'agId' => 'orders',
             'agAction' => 'grid',
             'agParams' => ['filter' => ['number' => $order->getNumber()]],

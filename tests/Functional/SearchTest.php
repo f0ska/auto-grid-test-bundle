@@ -32,7 +32,7 @@ class SearchTest extends WebTestCase
     public function testSearchFormRendersForSearchableEntity(): void
     {
         $client = static::createClient();
-        $crawler = $client->request('GET', '/auto-grid/clients');
+        $crawler = $client->request('GET', '/auto-grid-bootstrap/clients');
 
         $this->assertResponseIsSuccessful();
         $this->assertSame(1, $crawler->filter('form[name^="search-"]')->count());
@@ -47,7 +47,7 @@ class SearchTest extends WebTestCase
     public function testSearchActionRedirectsToGridWithNormalizedTerm(): void
     {
         $client = static::createClient();
-        $crawler = $client->request('GET', '/auto-grid/clients');
+        $crawler = $client->request('GET', '/auto-grid-bootstrap/clients');
         $form = $crawler->filter('form[name^="search-"]')->form();
 
         $client->submit($form, [$form->getName() . '[term]' => '  invoice  ']);
@@ -61,7 +61,7 @@ class SearchTest extends WebTestCase
     public function testSearchActionRedirectsWithSelectedFields(): void
     {
         $client = static::createClient();
-        $crawler = $client->request('GET', '/auto-grid/clients');
+        $crawler = $client->request('GET', '/auto-grid-bootstrap/clients');
         $form = $crawler->filter('form[name^="search-"]')->form();
         $this->untickSearchField($form, 1);
 
@@ -77,7 +77,7 @@ class SearchTest extends WebTestCase
     public function testSearchActionReindexesSelectedFields(): void
     {
         $client = static::createClient();
-        $crawler = $client->request('GET', '/auto-grid/clients');
+        $crawler = $client->request('GET', '/auto-grid-bootstrap/clients');
         $form = $crawler->filter('form[name^="search-"]')->form();
         $this->untickSearchField($form, 0);
 
@@ -93,12 +93,12 @@ class SearchTest extends WebTestCase
     public function testEmptySearchRemovesSearchState(): void
     {
         $client = static::createClient();
-        $crawler = $client->request('GET', '/auto-grid/clients');
+        $crawler = $client->request('GET', '/auto-grid-bootstrap/clients');
         $agId = $this->getAgIdFromForm($crawler, 'form[name^="search-"]');
 
         $crawler = $client->request(
             'GET',
-            sprintf('/auto-grid/clients?agId=%s&agAction=grid&agParams[search][term]=invoice', $agId)
+            sprintf('/auto-grid-bootstrap/clients?agId=%s&agAction=grid&agParams[search][term]=invoice', $agId)
         );
         $form = $crawler->filter('form[name^="search-"]')->form();
         $client->submit($form, [$form->getName() . '[term]' => '']);
@@ -111,10 +111,10 @@ class SearchTest extends WebTestCase
     public function testClearedFieldSelectionSearchesInAllFields(): void
     {
         $client = static::createClient();
-        $crawler = $client->request('GET', '/auto-grid/clients');
+        $crawler = $client->request('GET', '/auto-grid-bootstrap/clients');
         $agId = $this->getAgIdFromForm($crawler, 'form[name^="search-"]');
 
-        $crawler = $client->request('GET', '/auto-grid/clients?' . http_build_query([
+        $crawler = $client->request('GET', '/auto-grid-bootstrap/clients?' . http_build_query([
             'agId' => $agId,
             'agAction' => 'grid',
             'agParams' => ['search' => ['term' => 'invoice', 'fields' => ['name']]],
@@ -133,13 +133,13 @@ class SearchTest extends WebTestCase
     public function testSearchResetsPageAndPreservesFilterOrderAndLimit(): void
     {
         $client = static::createClient();
-        $crawler = $client->request('GET', '/auto-grid/clients');
+        $crawler = $client->request('GET', '/auto-grid-bootstrap/clients');
         $agId = $this->getAgIdFromForm($crawler, 'form[name^="search-"]');
 
         $crawler = $client->request(
             'GET',
             sprintf(
-                '/auto-grid/clients?agId=%s&agAction=grid&agParams[filter][status]=active&agParams[order][name]=desc&agParams[limit]=50&agParams[page]=2',
+                '/auto-grid-bootstrap/clients?agId=%s&agAction=grid&agParams[filter][status]=active&agParams[order][name]=desc&agParams[limit]=50&agParams[page]=2',
                 $agId
             )
         );
@@ -170,7 +170,7 @@ class SearchTest extends WebTestCase
         $entityManager->flush();
         $entityManager->clear();
 
-        $crawler = $client->request('GET', '/auto-grid/clients');
+        $crawler = $client->request('GET', '/auto-grid-bootstrap/clients');
         $form = $crawler->filter('form[name^="search-"]')->form();
 
         $client->submit($form, [$form->getName() . '[term]' => $name]);
@@ -203,7 +203,7 @@ class SearchTest extends WebTestCase
         $entityManager->flush();
         $entityManager->clear();
 
-        $crawler = $client->request('GET', '/auto-grid/clients');
+        $crawler = $client->request('GET', '/auto-grid-bootstrap/clients');
         $form = $crawler->filter('form[name^="search-"]')->form();
         $this->untickSearchField($form, 1);
 
@@ -218,12 +218,12 @@ class SearchTest extends WebTestCase
     public function testInvalidSearchParamsAreRejected(): void
     {
         $client = static::createClient();
-        $crawler = $client->request('GET', '/auto-grid/clients');
+        $crawler = $client->request('GET', '/auto-grid-bootstrap/clients');
         $agId = $this->getAgIdFromForm($crawler, 'form[name^="search-"]');
 
         $client->request(
             'GET',
-            sprintf('/auto-grid/clients?agId=%s&agAction=grid&agParams[search]=bad', $agId)
+            sprintf('/auto-grid-bootstrap/clients?agId=%s&agAction=grid&agParams[search]=bad', $agId)
         );
 
         $this->assertResponseIsSuccessful();
@@ -233,12 +233,12 @@ class SearchTest extends WebTestCase
     public function testInvalidSearchFieldsAreRejected(): void
     {
         $client = static::createClient();
-        $crawler = $client->request('GET', '/auto-grid/clients');
+        $crawler = $client->request('GET', '/auto-grid-bootstrap/clients');
         $agId = $this->getAgIdFromForm($crawler, 'form[name^="search-"]');
 
         $client->request(
             'GET',
-            sprintf('/auto-grid/clients?agId=%s&agAction=grid&agParams[search][term]=invoice&agParams[search][fields][]=unknown', $agId)
+            sprintf('/auto-grid-bootstrap/clients?agId=%s&agAction=grid&agParams[search][term]=invoice&agParams[search][fields][]=unknown', $agId)
         );
 
         $this->assertResponseIsSuccessful();
@@ -248,7 +248,7 @@ class SearchTest extends WebTestCase
     public function testInvalidSearchFormShowsValidationError(): void
     {
         $client = static::createClient();
-        $crawler = $client->request('GET', '/auto-grid/photo-contest');
+        $crawler = $client->request('GET', '/auto-grid-bootstrap/photo-contest');
         $form = $crawler->filter('form[name^="search-"]')->form();
 
         $client->submit($form, [$form->getName() . '[term]' => 'ab']);

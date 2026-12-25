@@ -31,7 +31,7 @@ class FilterTest extends WebTestCase
         $searchName = $entity->getName();
 
         // 2. Load the basic grid
-        $crawler = $client->request('GET', '/auto-grid/');
+        $crawler = $client->request('GET', '/auto-grid-bootstrap/');
         $this->assertResponseIsSuccessful();
 
         // 3. Find the filter form for 'name'
@@ -56,7 +56,7 @@ class FilterTest extends WebTestCase
     {
         $client = static::createClient();
 
-        $crawler = $client->request('GET', '/auto-grid/');
+        $crawler = $client->request('GET', '/auto-grid-bootstrap/');
         $this->assertResponseIsSuccessful();
 
         $form = $crawler->filter('form[name^="filter-enabled-"]')->form();
@@ -82,7 +82,7 @@ class FilterTest extends WebTestCase
         $entity = $entityManager->getRepository(Announcement::class)->findOneBy([]);
         $searchId = $entity->getId();
 
-        $crawler = $client->request('GET', '/auto-grid/');
+        $crawler = $client->request('GET', '/auto-grid-bootstrap/');
         $form = $crawler->filter('form[name^="filter-id-"]')->form();
 
         $client->submit($form, [
@@ -101,12 +101,12 @@ class FilterTest extends WebTestCase
     public function testUnknownFilterFieldIsRejected(): void
     {
         $client = static::createClient();
-        $crawler = $client->request('GET', '/auto-grid/');
+        $crawler = $client->request('GET', '/auto-grid-bootstrap/');
         $agId = $this->getAgIdFromFilterForm($crawler->filter('form[name^="filter-name-"]')->attr('action'));
 
         $client->request(
             'GET',
-            sprintf('/auto-grid/?agId=%s&agAction=grid&agParams[filter][missingField]=value', $agId)
+            sprintf('/auto-grid-bootstrap/?agId=%s&agAction=grid&agParams[filter][missingField]=value', $agId)
         );
 
         $this->assertResponseIsSuccessful();
@@ -116,12 +116,12 @@ class FilterTest extends WebTestCase
     public function testExistingNonFilterableFieldIsRejected(): void
     {
         $client = static::createClient();
-        $crawler = $client->request('GET', '/auto-grid/');
+        $crawler = $client->request('GET', '/auto-grid-bootstrap/');
         $agId = $this->getAgIdFromFilterForm($crawler->filter('form[name^="filter-name-"]')->attr('action'));
 
         $client->request(
             'GET',
-            sprintf('/auto-grid/?agId=%s&agAction=grid&agParams[filter][description]=value', $agId)
+            sprintf('/auto-grid-bootstrap/?agId=%s&agAction=grid&agParams[filter][description]=value', $agId)
         );
 
         $this->assertResponseIsSuccessful();
@@ -143,7 +143,7 @@ class FilterTest extends WebTestCase
         $entityManager->persist($entity);
         $entityManager->flush();
 
-        $crawler = $client->request('GET', '/auto-grid/clients');
+        $crawler = $client->request('GET', '/auto-grid-bootstrap/clients');
         $this->assertResponseIsSuccessful();
         $this->assertSame(0, $crawler->filter('form[name^="filter-contactEmail-"]')->count());
 
@@ -172,13 +172,13 @@ class FilterTest extends WebTestCase
         $entityManager->persist($entity);
         $entityManager->flush();
 
-        $crawler = $client->request('GET', '/auto-grid/clients');
+        $crawler = $client->request('GET', '/auto-grid-bootstrap/clients');
         $agId = $this->getAgIdFromFilterForm($crawler->filter('form[name^="filter-name-"]')->attr('action'));
 
         $client->request(
             'GET',
             sprintf(
-                '/auto-grid/clients?agId=%s&agAction=grid&agParams[filter][name]=%s&agParams[filter][status]=inactive',
+                '/auto-grid-bootstrap/clients?agId=%s&agAction=grid&agParams[filter][name]=%s&agParams[filter][status]=inactive',
                 $agId,
                 urlencode($needle)
             )
@@ -189,7 +189,7 @@ class FilterTest extends WebTestCase
         $client->request(
             'GET',
             sprintf(
-                '/auto-grid/clients?agId=%s&agAction=grid&agParams[filter][name]=%s&agParams[filter][status]=active',
+                '/auto-grid-bootstrap/clients?agId=%s&agAction=grid&agParams[filter][name]=%s&agParams[filter][status]=active',
                 $agId,
                 urlencode($needle)
             )

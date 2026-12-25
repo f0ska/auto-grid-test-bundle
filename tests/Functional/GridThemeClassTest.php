@@ -40,8 +40,8 @@ class GridThemeClassTest extends WebTestCase
     public static function gridTableClassProvider(): array
     {
         return [
-            'bootstrap 5' => ['/auto-grid/clients', ['table', 'table-hover', 'table-striped', 'table-sm']],
-            'tailwind' => ['/tailwind/clients', ['w-full', 'table-sm']],
+            'bootstrap 5' => ['/auto-grid-bootstrap/clients', ['table', 'table-hover', 'table-striped', 'table-sm']],
+            'tailwind' => ['/auto-grid-tailwind/clients', ['w-full', 'table-sm']],
         ];
     }
 

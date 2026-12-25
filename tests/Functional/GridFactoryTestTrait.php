@@ -35,11 +35,11 @@ trait GridFactoryTestTrait
      */
     private function startRequest(array $query = [], ?array $submitted = null): void
     {
-        $url = '/auto-grid/?' . http_build_query($query);
+        $url = '/auto-grid-bootstrap/?' . http_build_query($query);
         $request = Request::create($url, $submitted === null ? 'GET' : 'POST', $submitted ?? []);
         $request->headers->set('Origin', 'http://localhost');
         $request->attributes->set('_route', 'auto_grid_test_announcements');
-        $request->attributes->set('_route_params', ['_theme' => 'auto-grid']);
+        $request->attributes->set('_route_params', ['_theme' => 'auto-grid-bootstrap']);
 
         $requestStack = $this->requestStack();
         $request->setSession(
@@ -89,7 +89,7 @@ trait GridFactoryTestTrait
     {
         return new Crawler(
             self::getContainer()->get('twig')->render($grid->getTemplate(), $grid->getContext()),
-            'http://localhost/auto-grid/'
+            'http://localhost/auto-grid-bootstrap/'
         );
     }
 

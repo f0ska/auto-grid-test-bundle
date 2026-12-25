@@ -15,7 +15,7 @@ class Extension extends AbstractExtension
     private const string TAILWIND_BADGE = 'inline-flex rounded-md px-2 py-0.5 text-xs font-medium whitespace-nowrap ring-1 ring-inset';
 
     private const THEMES = [
-        'auto-grid' => [
+        'auto-grid-bootstrap' => [
             'label' => 'Bootstrap 5',
             'icon' => 'bootstrap5',
             'css' => [
@@ -101,7 +101,7 @@ class Extension extends AbstractExtension
                 'muted' => 'var(--bs-secondary-color)',
             ],
         ],
-        'tailwind' => [
+        'auto-grid-tailwind' => [
             'label' => 'Tailwind CSS 4',
             'icon' => 'tailwind',
             'css' => [],
@@ -207,7 +207,7 @@ class Extension extends AbstractExtension
 
     public function getCurrentTheme(): string
     {
-        return $this->requestStack->getCurrentRequest()->attributes->get('_theme') ?? 'auto-grid';
+        return $this->requestStack->getCurrentRequest()->attributes->get('_theme') ?? 'auto-grid-bootstrap';
     }
 
     public function getThemeList(): array
@@ -248,7 +248,7 @@ class Extension extends AbstractExtension
         try {
             return $this->urlGenerator->generate($route, $params, UrlGeneratorInterface::ABSOLUTE_PATH);
         } catch (\Exception $e) {
-            return '/' . ($params['_theme'] ?? 'auto-grid') . '/';
+            return '/' . ($params['_theme'] ?? 'auto-grid-bootstrap') . '/';
         }
     }
 }

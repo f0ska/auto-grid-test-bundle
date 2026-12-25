@@ -22,7 +22,7 @@ class EmbeddedModeTest extends WebTestCase
     public function testUserProfileUsesEmbeddedViewWithShellTabs(): void
     {
         $client = static::createClient();
-        $crawler = $client->request('GET', '/auto-grid/blog');
+        $crawler = $client->request('GET', '/auto-grid-bootstrap/blog');
         $this->assertResponseIsSuccessful();
 
         $link = $crawler->filter('a[href*="/blog/authors/"]')->first();
@@ -59,7 +59,7 @@ class EmbeddedModeTest extends WebTestCase
         $entityManager->flush();
         $entityManager->clear();
 
-        $profileUrl = sprintf('/auto-grid/blog/authors/%d', $user->getId());
+        $profileUrl = sprintf('/auto-grid-bootstrap/blog/authors/%d', $user->getId());
         $crawler = $client->request('GET', $profileUrl);
         $articlesUrl = $crawler->selectLink('Articles')->link()->getUri();
 
@@ -80,7 +80,7 @@ class EmbeddedModeTest extends WebTestCase
     public function testProfileIsEditedFromShellAndSavingLeadsBack(): void
     {
         $client = static::createClient();
-        $crawler = $client->request('GET', '/auto-grid/blog');
+        $crawler = $client->request('GET', '/auto-grid-bootstrap/blog');
         $profileUrl = (string) $crawler->filter('a[href*="/blog/authors/"]')->first()->attr('href');
 
         $crawler = $client->request('GET', $profileUrl);
@@ -96,7 +96,7 @@ class EmbeddedModeTest extends WebTestCase
     public function testEmbeddedSubgridCreateFormCanBeSubmittedFromShell(): void
     {
         $client = static::createClient();
-        $crawler = $client->request('GET', '/auto-grid/blog');
+        $crawler = $client->request('GET', '/auto-grid-bootstrap/blog');
         $profileUrl = (string) $crawler->filter('a[href*="/blog/authors/"]')->first()->attr('href');
 
         $crawler = $client->request('GET', $profileUrl);
@@ -116,7 +116,7 @@ class EmbeddedModeTest extends WebTestCase
     public function testEmbeddedArticleCreateUsesProfileUserAsAuthor(): void
     {
         $client = static::createClient();
-        $crawler = $client->request('GET', '/auto-grid/blog');
+        $crawler = $client->request('GET', '/auto-grid-bootstrap/blog');
         $profileUrl = (string) $crawler->filter('a[href*="/blog/authors/"]')->first()->attr('href');
 
         preg_match('#/blog/authors/(\d+)$#', $profileUrl, $matches);
@@ -151,7 +151,7 @@ class EmbeddedModeTest extends WebTestCase
     public function testEmbeddedCommentCreateUsesProfileUserAsAuthor(): void
     {
         $client = static::createClient();
-        $crawler = $client->request('GET', '/auto-grid/blog');
+        $crawler = $client->request('GET', '/auto-grid-bootstrap/blog');
         $profileUrl = (string) $crawler->filter('a[href*="/blog/authors/"]')->first()->attr('href');
 
         preg_match('#/blog/authors/(\d+)$#', $profileUrl, $matches);

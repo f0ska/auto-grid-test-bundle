@@ -20,7 +20,7 @@ class SortAndPaginationTest extends WebTestCase
     public function testSortingById(): void
     {
         $client = static::createClient();
-        $crawler = $client->request('GET', '/auto-grid/');
+        $crawler = $client->request('GET', '/auto-grid-bootstrap/');
         $this->assertResponseIsSuccessful();
 
         // 1. Sort by ID ASC
@@ -49,7 +49,7 @@ class SortAndPaginationTest extends WebTestCase
     public function testPagination(): void
     {
         $client = static::createClient();
-        $crawler = $client->request('GET', '/auto-grid/');
+        $crawler = $client->request('GET', '/auto-grid-bootstrap/');
         $this->assertResponseIsSuccessful();
 
         // 1. Click next page link
@@ -74,7 +74,7 @@ class SortAndPaginationTest extends WebTestCase
     public function testInvalidPaginationLimitFallsBackToDefault(): void
     {
         $client = static::createClient();
-        $crawler = $client->request('GET', '/auto-grid/?agId=announcement&agAction=grid&agParams[limit]=999');
+        $crawler = $client->request('GET', '/auto-grid-bootstrap/?agId=announcement&agAction=grid&agParams[limit]=999');
         $this->assertResponseIsSuccessful();
 
         $this->assertCount(

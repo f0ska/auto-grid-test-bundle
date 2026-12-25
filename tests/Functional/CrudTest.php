@@ -20,7 +20,7 @@ class CrudTest extends WebTestCase
     public function testFullCrudCycle(): void
     {
         $client = static::createClient();
-        $crawler = $client->request('GET', '/auto-grid/');
+        $crawler = $client->request('GET', '/auto-grid-bootstrap/');
         $this->assertResponseIsSuccessful();
 
         // 1. CREATE
@@ -59,7 +59,7 @@ class CrudTest extends WebTestCase
 
         // 2. FILTER & VIEW
         // Since there are 10k rows, we must filter to find our item
-        $crawler = $client->request('GET', '/auto-grid/');
+        $crawler = $client->request('GET', '/auto-grid-bootstrap/');
         $filterForm = $crawler->filter('form[name^="filter-id-"]')->form();
         $client->submit($filterForm, [$filterForm->getName() . '[id]' => $entityId]);
         $client->followRedirect();
@@ -103,21 +103,21 @@ class CrudTest extends WebTestCase
 
         // 4. DELETE
         // Filter again for the updated name
-        $crawler = $client->request('GET', '/auto-grid/');
+        $crawler = $client->request('GET', '/auto-grid-bootstrap/');
         $filterForm = $crawler->filter('form[name^="filter-id-"]')->form();
         $client->submit($filterForm, [$filterForm->getName() . '[id]' => $entityId]);
         $client->followRedirect();
         $crawler = $client->getCrawler();
 
         $row = $crawler->filter('tr:contains("CRUD Test Item UPDATED")');
-        $client->request('GET', sprintf('/auto-grid/?agId=announcement&agAction=delete&agParams[id]=%d', $entityId));
+        $client->request('GET', sprintf('/auto-grid-bootstrap/?agId=announcement&agAction=delete&agParams[id]=%d', $entityId));
         $this->assertResponseIsSuccessful();
 
         $entityManager->clear();
         $entity = $entityManager->getRepository(Announcement::class)->find($entityId);
         $this->assertNotNull($entity, 'Entity should not be deleted by a GET delete request.');
 
-        $crawler = $client->request('GET', '/auto-grid/');
+        $crawler = $client->request('GET', '/auto-grid-bootstrap/');
         $filterForm = $crawler->filter('form[name^="filter-id-"]')->form();
         $client->submit($filterForm, [$filterForm->getName() . '[id]' => $entityId]);
         $client->followRedirect();
@@ -141,7 +141,7 @@ class CrudTest extends WebTestCase
         $entity = $entityManager->getRepository(Announcement::class)->find($entityId);
         $this->assertNotNull($entity, 'Entity should not be deleted when CSRF token is invalid.');
 
-        $crawler = $client->request('GET', '/auto-grid/');
+        $crawler = $client->request('GET', '/auto-grid-bootstrap/');
         $filterForm = $crawler->filter('form[name^="filter-id-"]')->form();
         $client->submit($filterForm, [$filterForm->getName() . '[id]' => $entityId]);
         $client->followRedirect();

@@ -24,7 +24,7 @@ use Symfony\Component\HttpFoundation\File\UploadedFile;
  */
 class PhotoContestPageTest extends WebTestCase
 {
-    private const string SUBMISSION = '/auto-grid/photo-contest/submission';
+    private const string SUBMISSION = '/auto-grid-bootstrap/photo-contest/submission';
 
     private KernelBrowser $client;
 
@@ -124,14 +124,14 @@ class PhotoContestPageTest extends WebTestCase
     public function testModerationOpensOnPendingPhotosAndNotesTheDecision(): void
     {
         $entry = $this->createEntry($this->createJpeg(60, 40));
-        $crawler = $this->client->request('GET', '/auto-grid/photo-contest');
+        $crawler = $this->client->request('GET', '/auto-grid-bootstrap/photo-contest');
         $this->assertSame(
             'pending',
             $crawler->filter('form[name="filter-status-moderation"] option[selected]')->attr('value')
         );
         $this->assertCount(0, $crawler->filter('a[href*="agAction=create"]'));
 
-        $crawler = $this->client->request('GET', '/auto-grid/photo-contest?' . http_build_query([
+        $crawler = $this->client->request('GET', '/auto-grid-bootstrap/photo-contest?' . http_build_query([
             'agId' => 'moderation',
             'agAction' => 'edit',
             'agParams' => ['id' => $entry->getId()],

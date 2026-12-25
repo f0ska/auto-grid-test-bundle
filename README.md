@@ -20,7 +20,7 @@ This bundle provides a collection of practical examples and a comprehensive func
 | Photo contest | own form types, upload and cropping, own search service, events, initial filter |
 | Stock | fixed query, column presets by `CustomizeEvent`, own filter condition, templates before and after the grid |
 
-Every page exists in both themes: Bootstrap 5 below `/auto-grid` and Tailwind CSS below `/tailwind`.
+Every page exists in both themes: Bootstrap 5 below `/auto-grid-bootstrap` and Tailwind CSS below `/auto-grid-tailwind`.
 
 ---
 
@@ -49,7 +49,7 @@ To run the demo application or execute the test suite, follow these steps:
     The demo needs [AssetMapper](https://symfony.com/doc/current/frontend/asset_mapper.html) with an `app` entry that starts Stimulus. The Symfony Flex recipes of `symfony/asset-mapper` and `symfony/stimulus-bundle` set it up. See [Setup without Symfony Flex](#setup-without-symfony-flex) if your application does not use Flex.
 
 5.  **Access Demos**:
-    Open `/auto-grid` in your browser. The first page shows announcements, and the navigation leads to the other pages and to the other theme.
+    Open `/auto-grid-bootstrap` in your browser. The first page shows announcements, and the navigation leads to the other pages and to the other theme.
 
 6.  **Run Tests**:
     ```shell

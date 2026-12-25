@@ -33,7 +33,7 @@ class EmployeesPageTest extends WebTestCase
         $isManager = $viewer === 'hr';
         $id = self::getContainer()->get('doctrine')->getRepository(Employee::class)->findOneBy([])->getId();
 
-        $crawler = $client->request('GET', '/auto-grid/employees/' . $viewer);
+        $crawler = $client->request('GET', '/auto-grid-bootstrap/employees/' . $viewer);
         $headers = $crawler->filter('thead th')->each(static fn(Crawler $header): string => strtolower($header->text()));
         $this->assertSame($columns, array_values(array_filter($headers)));
         $this->assertCount($isManager ? 1 : 0, $crawler->filter('a[href*="agAction=create"]'));
@@ -49,7 +49,7 @@ class EmployeesPageTest extends WebTestCase
         $this->assertCount($isManager ? 1 : 0, $crawler->filter('a[href*="agAction=edit"]'));
 
         parse_str((string) parse_url($viewUrl, PHP_URL_QUERY), $query);
-        $client->request('GET', '/auto-grid/employees/' . $viewer . '?' . http_build_query([
+        $client->request('GET', '/auto-grid-bootstrap/employees/' . $viewer . '?' . http_build_query([
             'agId' => $query['agId'],
             'agAction' => 'edit',
             'agParams' => ['id' => $id],
@@ -60,7 +60,7 @@ class EmployeesPageTest extends WebTestCase
     public function testSavingLeadsBackToTheList(): void
     {
         $client = static::createClient();
-        $crawler = $client->request('GET', '/auto-grid/employees/hr');
+        $crawler = $client->request('GET', '/auto-grid-bootstrap/employees/hr');
         $crawler = $client->request('GET', $crawler->filter('a[href*="agAction=view"]')->attr('href'));
         $crawler = $client->request('GET', $crawler->filter('a[href*="agAction=edit"]')->attr('href'));
         $form = $crawler->filter('form[name^="form-"]')->form();

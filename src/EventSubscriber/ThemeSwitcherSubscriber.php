@@ -19,12 +19,12 @@ use Symfony\Component\HttpKernel\KernelEvents;
 class ThemeSwitcherSubscriber implements EventSubscriberInterface
 {
     private const THEMES = [
-        'auto-grid' => [
+        'auto-grid-bootstrap' => [
             'label' => 'Bootstrap 5',
             'theme' => '@F0skaAutoGrid/bootstrap_5',
             'form_theme' => '@F0skaAutoGrid/bootstrap_5/form/layout.html.twig',
         ],
-        'tailwind' => [
+        'auto-grid-tailwind' => [
             'label' => 'Tailwind CSS 4',
             'theme' => '@F0skaAutoGrid/tailwind',
             'form_theme' => '@F0skaAutoGrid/tailwind/form/layout.html.twig',
@@ -45,7 +45,7 @@ class ThemeSwitcherSubscriber implements EventSubscriberInterface
         }
 
         $request = $event->getRequest();
-        $themeParam = $request->attributes->get('_theme', 'auto-grid');
+        $themeParam = $request->attributes->get('_theme', 'auto-grid-bootstrap');
 
         if (!isset(self::THEMES[$themeParam])) {
             return;

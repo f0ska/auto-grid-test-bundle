@@ -24,7 +24,7 @@ class StockPageTest extends WebTestCase
     public function testListenerChoosesTitleAndColumns(): void
     {
         $client = static::createClient();
-        $crawler = $client->request('GET', '/auto-grid/stock/lviv/counting');
+        $crawler = $client->request('GET', '/auto-grid-bootstrap/stock/lviv/counting');
 
         $this->assertSelectorTextContains('.autogrid', 'Stock in Lviv');
         $this->assertSame(
@@ -36,12 +36,12 @@ class StockPageTest extends WebTestCase
     public function testTemplatesBeforeAndAfterGridGetItsContext(): void
     {
         $client = static::createClient();
-        $crawler = $client->request('GET', '/auto-grid/stock');
+        $crawler = $client->request('GET', '/auto-grid-bootstrap/stock');
 
         $this->assertCount(1, $crawler->filter('.autogrid .stock-report-date'));
         $this->assertCount(1, $crawler->filter('.autogrid .stock-legend'));
 
-        $client->request('GET', '/auto-grid/stock/porto');
+        $client->request('GET', '/auto-grid-bootstrap/stock/porto');
         $this->assertSelectorTextContains('.autogrid', 'Stock in Porto');
         $this->assertSelectorNotExists('.stock-legend');
     }
@@ -52,7 +52,7 @@ class StockPageTest extends WebTestCase
     public function testFilterByStockLevelMatchesRowColour(string $level, string $rowClass): void
     {
         $client = static::createClient();
-        $crawler = $client->request('GET', '/auto-grid/stock?' . http_build_query([
+        $crawler = $client->request('GET', '/auto-grid-bootstrap/stock?' . http_build_query([
             'agId' => 'stock',
             'agAction' => 'grid',
             'agParams' => ['filter' => ['quantity' => $level]],

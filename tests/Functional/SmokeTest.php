@@ -29,18 +29,18 @@ class SmokeTest extends WebTestCase
 
     public function testNavigationDoesNotCarryParametersOfPresentPage(): void
     {
-        $crawler = static::createClient()->request('GET', '/auto-grid/stock/lviv/counting');
+        $crawler = static::createClient()->request('GET', '/auto-grid-bootstrap/stock/lviv/counting');
 
         $this->assertSame(
             [
-                '/auto-grid/',
-                '/auto-grid/field-types',
-                '/auto-grid/blog',
-                '/auto-grid/employees',
-                '/auto-grid/clients',
-                '/auto-grid/orders',
-                '/auto-grid/photo-contest',
-                '/auto-grid/stock',
+                '/auto-grid-bootstrap/',
+                '/auto-grid-bootstrap/field-types',
+                '/auto-grid-bootstrap/blog',
+                '/auto-grid-bootstrap/employees',
+                '/auto-grid-bootstrap/clients',
+                '/auto-grid-bootstrap/orders',
+                '/auto-grid-bootstrap/photo-contest',
+                '/auto-grid-bootstrap/stock',
             ],
             $crawler->filter('.navbar-nav a')->extract(['href'])
         );
@@ -60,7 +60,7 @@ class SmokeTest extends WebTestCase
         // A link without a path stays on the page.
         $this->assertSame([], preg_grep(sprintf('~^(/%s/|#|\?|$)~', $theme), $links, PREG_GREP_INVERT));
         $this->assertSame(
-            ['auto-grid', 'tailwind'],
+            ['auto-grid-bootstrap', 'auto-grid-tailwind'],
             $page->filter('a.autogrid-theme-btn')->each(
                 static fn(Crawler $link): string => explode('/', (string) $link->attr('href'))[1]
             )
@@ -77,8 +77,8 @@ class SmokeTest extends WebTestCase
     public static function demoRoutesProvider(): array
     {
         $themes = [
-            'auto-grid',
-            'tailwind',
+            'auto-grid-bootstrap',
+            'auto-grid-tailwind',
         ];
 
         $pages = [

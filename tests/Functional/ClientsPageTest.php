@@ -35,7 +35,7 @@ class ClientsPageTest extends WebTestCase
         $entityManager->persist($record);
         $entityManager->flush();
 
-        $form = $client->request('GET', '/auto-grid/clients')->filter('form[name^="filter-name-"]')->form();
+        $form = $client->request('GET', '/auto-grid-bootstrap/clients')->filter('form[name^="filter-name-"]')->form();
         $client->submit($form, [$form->getName() . '[name]' => $record->getName()]);
         $cells = $client->followRedirect()->filter('tbody tr td')->each(static fn(Crawler $cell): string => $cell->text());
 

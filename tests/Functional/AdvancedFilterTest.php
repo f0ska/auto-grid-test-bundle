@@ -20,7 +20,7 @@ class AdvancedFilterTest extends WebTestCase
     public function testBootstrap5AdvancedFilterUsesModalByDefault(): void
     {
         $client = static::createClient();
-        $crawler = $client->request('GET', '/auto-grid/employees');
+        $crawler = $client->request('GET', '/auto-grid-bootstrap/employees');
 
         $this->assertResponseIsSuccessful();
 
@@ -37,7 +37,7 @@ class AdvancedFilterTest extends WebTestCase
     public function testClientsPageCanRenderCollapsedInlineAdvancedFilter(): void
     {
         $client = static::createClient();
-        $crawler = $client->request('GET', '/auto-grid/clients');
+        $crawler = $client->request('GET', '/auto-grid-bootstrap/clients');
 
         $this->assertResponseIsSuccessful();
 
@@ -59,7 +59,7 @@ class AdvancedFilterTest extends WebTestCase
         $client = static::createClient();
 
         // 1. Load grid with Advanced Filter enabled
-        $crawler = $client->request('GET', '/auto-grid/employees');
+        $crawler = $client->request('GET', '/auto-grid-bootstrap/employees');
         $this->assertResponseIsSuccessful();
 
         // 2. Find the advanced filter form (starting with 'filter-')
