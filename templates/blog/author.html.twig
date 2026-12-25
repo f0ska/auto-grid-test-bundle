@@ -21,41 +21,41 @@
     {% set context = grid.context.grid %}
     {% set isForm = context.action in ['create', 'edit'] %}
 
-    <section class="rounded-4 border bg-white shadow-sm">
-        <div class="p-4 pb-0">
-            <div class="d-flex flex-wrap align-items-center justify-content-between gap-3">
+    <section class="{{ ui.profile }}">
+        <div class="{{ ui.profile_header }}">
+            <div class="{{ ui.profile_title_row }}">
                 <div>
-                    <h1 class="h3 mb-1">{{ author.name }}</h1>
-                    <div class="text-muted">{{ author.email }}</div>
+                    <h1 class="{{ ui.profile_title }}">{{ author.name }}</h1>
+                    <div class="{{ ui.profile_subtitle }}">{{ author.email }}</div>
                 </div>
-                <div class="d-flex flex-wrap gap-2">
+                <div class="{{ ui.profile_buttons }}">
                     {% if context.action == 'grid' or tab == 'profile' %}
-                        <a class="btn btn-sm btn-outline-secondary"
+                        <a class="{{ ui.button }}"
                            href="{{ path('auto_grid_test_blog', { _theme: agt_current_theme() }) }}">Back to the blog</a>
                     {% else %}
-                        <a class="btn btn-sm btn-outline-secondary"
+                        <a class="{{ ui.button }}"
                            href="{{ path(routes[tab], routeParams) }}">Back to {{ tab }}</a>
                     {% endif %}
                     {% if isForm %}
-                        <button class="btn btn-sm btn-primary" type="submit"
+                        <button class="{{ ui.button_primary }}" type="submit"
                                 form="form-{{ context.id }}">Save</button>
                     {% elseif tab == 'profile' %}
-                        <a class="btn btn-sm btn-primary"
+                        <a class="{{ ui.button_primary }}"
                            href="{{ ag_url(context, 'edit') }}">Edit profile</a>
                     {% elseif context.action == 'grid' %}
-                        <a class="btn btn-sm btn-primary"
+                        <a class="{{ ui.button_primary }}"
                            href="{{ ag_url(context, 'create') }}">New {{ tab|slice(0, -1) }}</a>
                     {% endif %}
                 </div>
             </div>
-            <nav class="nav nav-tabs mt-4 mb-0" aria-label="Profile sections">
+            <nav class="{{ ui.tabs }}" aria-label="Profile sections">
                 {% for name, route in routes %}
-                    <a class="nav-link {{ tab == name ? 'active' }}"
+                    <a class="{{ tab == name ? ui.tab_active : ui.tab }}"
                        href="{{ path(route, routeParams) }}">{{ name|capitalize }}</a>
                 {% endfor %}
             </nav>
         </div>
-        <div class="p-4">
+        <div class="{{ ui.profile_body }}">
             {{ ag_render(grid) }}
         </div>
     </section>

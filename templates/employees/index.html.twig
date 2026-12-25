@@ -14,10 +14,10 @@
         'Saving leads back to the list with <code>#[RedirectOnSubmit]</code>'
     ]) }}
 
-    <ul class="nav nav-pills justify-content-center mb-4">
+    <ul class="{{ ui.pills_centered }}">
         {% for value, label in { employee: 'As an employee', hr: 'As an HR manager' } %}
-            <li class="nav-item">
-                <a class="nav-link {{ viewer == value ? 'active' }}"
+            <li class="{{ ui.pill_item }}">
+                <a class="{{ viewer == value ? ui.pill_active : ui.pill }}"
                    href="{{ agt_theme_url(null, null, { viewer: value }) }}">{{ label }}</a>
             </li>
         {% endfor %}

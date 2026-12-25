@@ -41,6 +41,7 @@ class GridThemeClassTest extends WebTestCase
     {
         return [
             'bootstrap 5' => ['/auto-grid/clients', ['table', 'table-hover', 'table-striped', 'table-sm']],
+            'tailwind' => ['/tailwind/clients', ['w-full', 'table-sm']],
         ];
     }
 

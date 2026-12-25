@@ -1,3 +1,4 @@
+{% set ui = agt_theme_config().classes %}
 <img src="{{ path('auto_grid_test_photo_contest_photo', {id: entity.id}) }}" alt="{{ entity.title }}"
-     class="{{ display.isInline ? 'rounded' : 'img-fluid rounded' }}"
+     class="{{ display.isInline ? ui.photo_cell : ui.photo_page }}"
      style="{{ display.isInline ? 'height: 4rem' : 'max-height: 70vh' }}">

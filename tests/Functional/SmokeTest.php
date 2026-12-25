@@ -14,6 +14,7 @@ namespace F0ska\AutoGridTestBundle\Tests\Functional;
 
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\DomCrawler\Crawler;
 
 class SmokeTest extends WebTestCase
 {
@@ -45,10 +46,39 @@ class SmokeTest extends WebTestCase
         );
     }
 
+    #[DataProvider('demoRoutesProvider')]
+    public function testDemoLinksKeepTheme(string $url): void
+    {
+        $theme = explode('/', $url)[1];
+        $page = static::createClient()->request('GET', $url);
+        $links = [
+            ...$page->filter('a:not(.autogrid-theme-btn)')->extract(['href']),
+            ...$page->filter('form')->extract(['action']),
+        ];
+
+        $this->assertNotEmpty($links);
+        // A link without a path stays on the page.
+        $this->assertSame([], preg_grep(sprintf('~^(/%s/|#|\?|$)~', $theme), $links, PREG_GREP_INVERT));
+        $this->assertSame(
+            ['auto-grid', 'tailwind'],
+            $page->filter('a.autogrid-theme-btn')->each(
+                static fn(Crawler $link): string => explode('/', (string) $link->attr('href'))[1]
+            )
+        );
+    }
+
+    public function testUnknownThemeIsNotFound(): void
+    {
+        static::createClient()->request('GET', '/unknown/clients');
+
+        $this->assertResponseStatusCodeSame(404);
+    }
+
     public static function demoRoutesProvider(): array
     {
         $themes = [
-            'auto-grid'
+            'auto-grid',
+            'tailwind',
         ];
 
         $pages = [

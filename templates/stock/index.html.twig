@@ -16,15 +16,15 @@
         'Porto is closed: a message with <code>GridUserMessageException</code>'
     ]) }}
 
-    <div class="d-flex flex-wrap justify-content-between gap-2 mb-4">
+    <div class="{{ ui.choices }}">
         {% for parameter, links in {
             warehouse: { berlin: 'Berlin', lviv: 'Lviv', porto: 'Porto' },
             preset: { overview: 'Overview', counting: 'Counting', purchasing: 'Purchasing' }
         } %}
-            <ul class="nav nav-pills">
+            <ul class="{{ ui.pills }}">
                 {% for value, label in links %}
-                    <li class="nav-item">
-                        <a class="nav-link {{ value in [warehouse.value, preset.value] ? 'active' }}"
+                    <li class="{{ ui.pill_item }}">
+                        <a class="{{ value in [warehouse.value, preset.value] ? ui.pill_active : ui.pill }}"
                            href="{{ agt_theme_url(null, null, { (parameter): value }) }}">{{ label }}</a>
                     </li>
                 {% endfor %}

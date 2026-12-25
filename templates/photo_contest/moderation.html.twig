@@ -13,8 +13,8 @@
         'Own <strong>search service</strong>: at least 3 letters, <code>not sunset</code> finds the photos without this word'
     ]) }}
 
-    <p class="text-center">
-        <a class="btn btn-primary" href="{{ agt_theme_url(null, 'auto_grid_test_photo_contest_submission') }}">Send a photo</a>
+    <p class="{{ ui.centered }}">
+        <a class="{{ ui.button_large_primary }}" href="{{ agt_theme_url(null, 'auto_grid_test_photo_contest_submission') }}">Send a photo</a>
     </p>
 
     {{ ag_render(grid) }}

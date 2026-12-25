@@ -1,1 +1,2 @@
-{{- entity.quantity == 0 ? 'table-danger' : (entity.quantity <= entity.reorderLevel ? 'table-warning') -}}
+{%- set ui = agt_theme_config().classes -%}
+{{- entity.quantity == 0 ? ui.row_out : (entity.quantity <= entity.reorderLevel ? ui.row_low) -}}

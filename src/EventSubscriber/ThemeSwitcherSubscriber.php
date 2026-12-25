@@ -24,6 +24,11 @@ class ThemeSwitcherSubscriber implements EventSubscriberInterface
             'theme' => '@F0skaAutoGrid/bootstrap_5',
             'form_theme' => '@F0skaAutoGrid/bootstrap_5/form/layout.html.twig',
         ],
+        'tailwind' => [
+            'label' => 'Tailwind CSS 4',
+            'theme' => '@F0skaAutoGrid/tailwind',
+            'form_theme' => '@F0skaAutoGrid/tailwind/form/layout.html.twig',
+        ],
     ];
 
     public static function getSubscribedEvents(): array

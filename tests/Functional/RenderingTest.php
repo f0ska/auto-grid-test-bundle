@@ -54,13 +54,18 @@ class RenderingTest extends KernelTestCase
     #[TestWith([false, 'app', null])]
     #[TestWith([true, 'app', null])]
     #[TestWith([false, 'missing', 'app'])]
-    public function testApplicationCanReplaceEveryTemplate(bool $isMoved, string $theme, ?string $routeTheme): void
-    {
+    #[TestWith([false, 'app', null, 'tailwind'])]
+    public function testApplicationCanReplaceEveryTemplate(
+        bool $isMoved,
+        string $theme,
+        ?string $routeTheme,
+        string $source = 'bootstrap_5'
+    ): void {
         $config = self::getContainer()->getParameter('f0ska_auto_grid.config');
-        $source = dirname((string) (new ReflectionClass(BundleConfiguration::class))->getFileName(), 2)
-            . '/templates/bootstrap_5/';
+        $directory = dirname((string) (new ReflectionClass(BundleConfiguration::class))->getFileName(), 2)
+            . '/templates/' . $source;
         $templates = $expected = [];
-        foreach (Finder::create()->files()->in($source) as $file) {
+        foreach (Finder::create()->files()->in($directory) as $file) {
             $templates['app/' . $file->getRelativePathname()] = $file->getContents();
         }
         foreach (array_diff((new ReflectionClass(TemplateArea::class))->getConstants(), self::AREAS_OUTSIDE_THEME) as $area) {
@@ -122,7 +127,7 @@ class RenderingTest extends KernelTestCase
             [],
             array_diff($expected, $rendered, ['app/field/ascii.html.twig', 'app/moved/field/ascii.html.twig'])
         );
-        $this->assertSame([], preg_grep('~^@F0skaAutoGrid/bootstrap_5/~', $rendered));
+        $this->assertSame([], preg_grep('~^@F0skaAutoGrid/(bootstrap_5|tailwind)/~', $rendered));
     }
 
     public function testMostSpecificTemplateOfFieldIsUsed(): void

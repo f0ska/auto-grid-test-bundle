@@ -3,13 +3,13 @@
 {% block title %}Packing slip {{ order.number }} - AutoGrid{% endblock %}
 
 {% block content %}
-    <a class="btn btn-sm btn-outline-secondary mb-4" href="{{ agt_theme_url(null, 'auto_grid_test_orders') }}">Back to the orders</a>
-    <div class="border rounded-3 bg-white p-4">
-        <h1 class="h4">Packing slip {{ order.number }}</h1>
+    <a class="{{ ui.button_back }}" href="{{ agt_theme_url(null, 'auto_grid_test_orders') }}">Back to the orders</a>
+    <div class="{{ ui.document }}">
+        <h1 class="{{ ui.document_title }}">Packing slip {{ order.number }}</h1>
         <p>
             {{ order.client.name }}<br>
             {{ order.client.contactEmail }}
         </p>
-        <p class="mb-0">{{ order.contents|nl2br }}</p>
+        <p class="{{ ui.document_text }}">{{ order.contents|nl2br }}</p>
     </div>
 {% endblock %}

@@ -37,7 +37,7 @@ use Symfony\Component\Form\Extension\Core\Type\ChoiceType;
 
 #[ORM\Entity]
 #[Title("Corporate clients")]
-#[HtmlClass('table-sm')]
+#[HtmlClass('table-sm [&_td]:py-1 [&_th]:py-1.5')] // Compact in Bootstrap and in Tailwind CSS.
 #[PageLimits([20, 50, 200])]
 #[AdvancedFilter(display: 'inline')]
 #[Searchable(fields: ['name', 'contactEmail'], fieldSelector: true)]

@@ -5,20 +5,21 @@
 
 {% block stylesheets %}
     {{ parent() }}
-    {# The drop area and the cropper in the colours of Bootstrap. #}
+    {# The drop area and the cropper in the colours of the theme; "body" outweighs their own style sheets. #}
+    {% set colors = themeConfig.colors %}
     <style>
-        .dropzone-container {
-            background: var(--bs-tertiary-bg);
-            border-color: var(--bs-border-color);
-            border-radius: var(--bs-border-radius);
+        body .dropzone-container {
+            background: {{ colors.surface }};
+            border-color: {{ colors.border }};
+            border-radius: {{ colors.radius }};
         }
 
-        .dropzone-container:hover, .dropzone-container:focus-within {
-            border-color: var(--bs-primary);
+        body .dropzone-container:hover, body .dropzone-container:focus-within {
+            border-color: {{ colors.accent }};
         }
 
-        .dropzone-placeholder {
-            color: var(--bs-secondary-color);
+        body .dropzone-placeholder {
+            color: {{ colors.muted }};
         }
 
         .cropperjs-image {
@@ -26,12 +27,12 @@
             max-height: 60vh;
         }
 
-        .cropper-view-box {
-            outline-color: var(--bs-primary);
+        body .cropper-view-box {
+            outline-color: {{ colors.accent }};
         }
 
-        .cropper-line, .cropper-point {
-            background-color: var(--bs-primary);
+        body .cropper-line, body .cropper-point {
+            background-color: {{ colors.accent }};
         }
     </style>
 {% endblock %}

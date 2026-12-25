@@ -11,8 +11,8 @@
         '<strong>Cropping</strong> of the stored photo: <code>CropperType</code> of Symfony UX'
     ]) }}
 
-    <p class="text-center">
-        <a class="btn btn-outline-secondary" href="{{ agt_theme_url(null, 'auto_grid_test_photo_contest') }}">To the moderation</a>
+    <p class="{{ ui.centered }}">
+        <a class="{{ ui.button_large }}" href="{{ agt_theme_url(null, 'auto_grid_test_photo_contest') }}">To the moderation</a>
     </p>
 
     {{ ag_render(grid) }}

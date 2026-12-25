@@ -3,24 +3,26 @@
 {% block title %}Picking list - AutoGrid{% endblock %}
 
 {% block content %}
-    <a class="btn btn-sm btn-outline-secondary mb-4" href="{{ agt_theme_url(null, 'auto_grid_test_orders') }}">Back to the orders</a>
-    <h1 class="h4">Picking list</h1>
-    <table class="table">
-        <thead>
-        <tr>
-            <th>Order</th>
-            <th>Client</th>
-            <th>Contents</th>
-        </tr>
-        </thead>
-        <tbody>
-        {% for order in orders %}
+    <a class="{{ ui.button_back }}" href="{{ agt_theme_url(null, 'auto_grid_test_orders') }}">Back to the orders</a>
+    <h1 class="{{ ui.document_title }}">Picking list</h1>
+    <div class="{{ ui.table_wrapper }}">
+        <table class="{{ ui.table }}">
+            <thead class="{{ ui.table_head }}">
             <tr>
-                <td class="text-nowrap">{{ order.number }}</td>
-                <td>{{ order.client.name }}</td>
-                <td>{{ order.contents|nl2br }}</td>
+                <th>Order</th>
+                <th>Client</th>
+                <th>Contents</th>
             </tr>
-        {% endfor %}
-        </tbody>
-    </table>
+            </thead>
+            <tbody>
+            {% for order in orders %}
+                <tr class="{{ ui.table_row }}">
+                    <td class="{{ ui.table_cell_nowrap }}">{{ order.number }}</td>
+                    <td class="{{ ui.table_cell }}">{{ order.client.name }}</td>
+                    <td class="{{ ui.table_cell }}">{{ order.contents|nl2br }}</td>
+                </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
 {% endblock %}
