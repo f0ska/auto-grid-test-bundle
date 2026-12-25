@@ -25,7 +25,7 @@ class ArrayObjectTypesExample
     #[ORM\Column]
     private ?int $id = null; // @phpstan-ignore property.unusedType
 
-    #[ORM\Column(type: Types::SIMPLE_ARRAY)]
+    #[ORM\Column(type: Types::SIMPLE_ARRAY, nullable: true)]
     #[GridTruncate(20)]
     private array $simpleArray = [];
 

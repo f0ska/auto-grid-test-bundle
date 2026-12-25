@@ -22,7 +22,7 @@ use F0ska\AutoGridBundle\Attribute\EntityField\FormOptions;
 use F0ska\AutoGridBundle\Attribute\EntityField\FormType;
 use F0ska\AutoGridBundle\Attribute\EntityField\ViewTemplate;
 use F0ska\AutoGridBundle\Attribute\Permission;
-use F0ska\AutoGridBundle\ValueObject\TemplateArea;
+use F0ska\AutoGridBundle\View\TemplateArea;
 use F0ska\AutoGridTestBundle\Form\CustomFormExampleType;
 use F0ska\AutoGridTestBundle\Repository\CustomFormExampleRepository;
 use F0ska\AutoGridTestBundle\Service\CustomFormSearchService;

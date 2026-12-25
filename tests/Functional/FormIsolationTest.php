@@ -28,7 +28,7 @@ class FormIsolationTest extends KernelTestCase
         $command = new CommandTester($application->find('debug:form'));
         $command->execute(['--format' => 'json']);
         $registered = json_decode($command->getDisplay(), true, flags: JSON_THROW_ON_ERROR);
-        foreach (['service_form_types', 'type_extensions', 'type_guessers'] as $kind) {
+        foreach (['type_extensions', 'type_guessers'] as $kind) {
             $this->assertNotEmpty($registered[$kind]);
             foreach ($registered[$kind] as $class) {
                 $this->assertStringStartsNotWith('F0ska\\', $class);

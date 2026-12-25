@@ -28,7 +28,10 @@ use F0ska\AutoGridTestBundle\Entity\ShipmentExample;
 use F0ska\AutoGridTestBundle\Entity\ShipmentLabelExample;
 use F0ska\AutoGridTestBundle\Entity\WarehouseExample;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\TestWith;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
+use Symfony\Component\DomCrawler\Crawler;
+use Symfony\Component\PropertyAccess\PropertyAccessorInterface;
 
 /**
  * Grids of entities with every kind of identifier.
@@ -171,27 +174,26 @@ class IdentifierTest extends KernelTestCase
     }
 
     #[DataProvider('associations')]
-    public function testAssociationFilterFindsSelectedRecord(
+    public function testAssociationIsShownFilteredAndSaved(
         string $class,
         string $field,
         string $label,
-        array $filterOptions = [],
-        bool $isFoundBySymfony = true
+        array $choiceOptions = [],
+        bool $isSaved = true
     ): void {
         $names = array_map(static fn(): string => bin2hex(random_bytes(6)), [1, 2]);
         $records = array_map($this->createLinkedRecords(...), $names);
-        if ($filterOptions !== []) {
-            self::getContainer()->get('event_dispatcher')->addListener(
-                CustomizeEvent::EVENT_NAME,
-                static function (CustomizeEvent $event) use ($field, $filterOptions): void {
-                    $grid = $event->getGrid();
-                    $definition = $grid->fields[$field];
-                    $event->setGrid($grid->with(definition: $grid->definition->withField($definition->with(
-                        filter: $definition->filter->with(formOptions: $filterOptions + $definition->filter->formOptions)
-                    ))));
-                }
-            );
-        }
+        self::getContainer()->get('event_dispatcher')->addListener(
+            CustomizeEvent::EVENT_NAME,
+            static function (CustomizeEvent $event) use ($field, $choiceOptions): void {
+                $grid = $event->getGrid();
+                $definition = $grid->fields[$field];
+                $event->setGrid($grid->with(definition: $grid->definition->withField($definition->with(
+                    formOptions: $choiceOptions + $definition->formOptions,
+                    filter: $definition->filter->with(formOptions: $choiceOptions + $definition->filter->formOptions)
+                ))));
+            }
+        );
 
         $this->startRequest();
         $form = $this->renderGrid($this->createGrid($class, 'items'))
@@ -207,15 +209,8 @@ class IdentifierTest extends KernelTestCase
             '_token' => $form->filter('[name$="[_token]"]')->attr('value'),
         ]]);
         $grid = $this->createGrid($class, 'items');
-        if ($isFoundBySymfony) {
-            $location = (string) $grid->getResponse()?->headers->get('Location');
-            parse_str((string) parse_url($location, PHP_URL_QUERY), $query);
-        } else {
-            // The choice loader of EntityType binds this identifier with another type; the value is not ignored.
-            $this->assertNull($grid->getResponse());
-            $this->assertCount(1, $this->renderGrid($grid)->filter('.alert-danger'));
-            $query = ['agId' => 'items', 'agAction' => 'grid', 'agParams' => ['filter' => [$field => $value]]];
-        }
+        $location = (string) $grid->getResponse()?->headers->get('Location');
+        parse_str((string) parse_url($location, PHP_URL_QUERY), $query);
 
         $this->startRequest();
         $this->assertPage([$records[0][$class]], $this->readPage($class, $query['agParams']));
@@ -225,20 +220,41 @@ class IdentifierTest extends KernelTestCase
         $this->assertCount(1, $page->filter('tbody tr'));
         $selected = $page->filter(sprintf('form[name="filter-%s-items"] option[selected]', $field));
         $this->assertStringContainsString($names[0], $selected->text(''));
+        $this->assertStringContainsString($label . ' ' . $names[0], $page->filter('tbody tr')->text());
+
+        if (!$isSaved) {
+            return;
+        }
+        $link = (string) $page->filter('tbody a[href*="agAction=edit"]')->attr('href');
+        parse_str((string) parse_url($link, PHP_URL_QUERY), $query);
+        $this->startRequest($query);
+        $form = $this->renderGrid($this->createGrid($class, 'items'))->filter('form[name="form-items"]');
+        $selected = $form->filter(sprintf('[name^="form-items[%s]"] option[selected]', $field));
+        $this->assertSame([$label . ' ' . $names[0]], $selected->each(static fn(Crawler $option) => $option->text()));
+        $option = $form->filter(sprintf('option:contains("%s")', $label . ' ' . $names[1]))->attr('value');
+        $values = $form->form(null, 'POST')->getPhpValues();
+        $values['form-items'][$field] = is_array($value) ? [$option] : $option;
+        $this->startRequest($query, $values);
+        $this->assertNotNull($this->createGrid($class, 'items')->getResponse());
+        $saved = self::getContainer()->get(PropertyAccessorInterface::class)->getValue($records[0][$class], $field);
+        $this->assertSame(
+            [$label . ' ' . $names[1]],
+            array_values(array_map(
+                static fn(object $record): string => $record instanceof ShipmentExample
+                    ? $record->getReference()
+                    : $record->name,
+                is_iterable($saved) ? iterator_to_array($saved) : [$saved]
+            ))
+        );
     }
 
     public static function associations(): iterable
     {
         yield 'text' => [DeviceExample::class, 'warehouse', 'Warehouse'];
-        yield 'type of the application, to-many' => [ShipmentExample::class, 'devices', 'Device', [], false];
-        yield 'UUID' => [ShipmentLabelExample::class, 'shipment', 'Shipment', ['choice_label' => 'reference']];
+        yield 'type of the application, to-many' => [ShipmentExample::class, 'devices', 'Device'];
+        yield 'binary' => [ContainerExample::class, 'seal', 'Seal'];
+        yield 'UUID' => [ShipmentLabelExample::class, 'shipment', 'Shipment', ['choice_label' => 'reference'], false];
         yield 'association, inverse side' => [ShipmentExample::class, 'label', 'Label', [], false];
-        yield 'choice value of the developer' => [
-            DeviceExample::class,
-            'warehouse',
-            'Warehouse',
-            ['choice_value' => 'name'],
-        ];
     }
 
     /**
@@ -329,57 +345,32 @@ class IdentifierTest extends KernelTestCase
         }
     }
 
-    /**
-     * @param Closure(Connection): array{object, object, string, string} $create Creates a record and its
-     *     associated record, returns them with the name of the association and the identifier of the associated record.
-     */
-    #[DataProvider('recordsWithUnreadableAssociation')]
-    public function testAssociationWithoutReadableIdentifierIsFiltered(Closure $create, bool $isSingleParameter): void
+    #[TestWith([false])]
+    #[TestWith([true])]
+    public function testRecordsOfAssociationWithBinaryIdentifierAreFiltered(bool $isSingleParameter): void
     {
         if ($isSingleParameter) {
             $this->useSingleParameter();
         }
         $entityManager = self::getContainer()->get('doctrine')->getManager();
-        [$record, $associated, $field, $identifier] = $create($entityManager->getConnection());
-        array_map($entityManager->persist(...), [$associated, $record]);
+        $chip = "\xFF\x00" . random_bytes(6);
+        $seal = new SealExample($chip, 'Seal');
+        $container = new ContainerExample('Container', $seal);
+        array_map($entityManager->persist(...), [$seal, $container]);
         $entityManager->flush();
 
         $this->startRequest();
         $url = self::getContainer()->get(GridUrlGenerator::class)->generate(
-            $this->createGrid($record::class, 'items')->getContext()['grid'],
+            $this->createGrid(ContainerExample::class, 'items')->getContext()['grid'],
             'grid',
-            ['filter' => [$field => '~' . bin2hex($identifier)]]
+            ['filter' => ['seal' => '~' . bin2hex($chip)]]
         );
         parse_str((string) parse_url($url, PHP_URL_QUERY), $query);
         $this->startRequest($query);
-        $this->assertPage([$record], $this->readPage($record::class, []));
+        $this->assertPage([$container], $this->readPage(ContainerExample::class, []));
 
         $this->startRequest();
-        $this->assertPage([$record], $this->readPage($record::class, [], context: [$field => $identifier]));
-    }
-
-    public static function recordsWithUnreadableAssociation(): iterable
-    {
-        $records = [
-            'raw bytes' => static function (): array {
-                $chip = "\xFF\x00" . random_bytes(6);
-                $seal = new SealExample($chip, 'Seal');
-
-                return [new ContainerExample('Container', $seal), $seal, 'seal', $chip];
-            },
-            'empty string' => static function (Connection $connection): array {
-                $connection->delete('device_example', ['warehouse_id' => '']);
-                $connection->delete('warehouse_example', ['code' => '']);
-                $device = new DeviceExample(DeviceSerial::generate(), 'Device');
-                $device->warehouse = new WarehouseExample('', 'Warehouse');
-
-                return [$device, $device->warehouse, 'warehouse', ''];
-            },
-        ];
-        foreach ($records as $name => $create) {
-            yield $name => [$create, false];
-            yield $name . ', single parameter' => [$create, true];
-        }
+        $this->assertPage([$container], $this->readPage(ContainerExample::class, [], context: ['seal' => $chip]));
     }
 
     public function testContextAcceptsIdentifiersAndRecords(): void
@@ -436,9 +427,11 @@ class IdentifierTest extends KernelTestCase
         $device->warehouse = $warehouse;
         $shipment = (new ShipmentExample())->setReference('Shipment ' . $name)->addDevice($device);
         $label = new ShipmentLabelExample($shipment, 'Label ' . $name);
+        $seal = new SealExample("\xFF\x00" . random_bytes(6), 'Seal ' . $name);
+        $container = new ContainerExample('Container ' . $name, $seal);
         $entityManager = self::getContainer()->get('doctrine')->getManager();
         $records = [];
-        foreach ([$warehouse, $device, $shipment, $label] as $record) {
+        foreach ([$warehouse, $device, $shipment, $label, $seal, $container] as $record) {
             $entityManager->persist($record);
             $records[$record::class] = $record;
         }

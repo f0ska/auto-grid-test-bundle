@@ -86,9 +86,9 @@ class VirtualDqlTest extends WebTestCase
         );
 
         $this->assertGreaterThan(
-            $this->findHeaderIndex($headers, 'author'),
             $this->findHeaderIndex($headers, 'published'),
-            'Published should be placed after the content-related columns.'
+            $this->findHeaderIndex($headers, 'author'),
+            'Author has position 10 and Published has position 9.'
         );
     }
 

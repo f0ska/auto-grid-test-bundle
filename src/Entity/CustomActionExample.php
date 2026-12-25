@@ -24,7 +24,7 @@ use F0ska\AutoGridBundle\Attribute\EntityField\Filterable;
 use F0ska\AutoGridBundle\Attribute\EntityField\Sortable;
 use F0ska\AutoGridBundle\Attribute\EntityField\ColumnHtmlClass;
 use F0ska\AutoGridBundle\Query\Filter\RangeCondition;
-use F0ska\AutoGridBundle\ValueObject\TemplateArea;
+use F0ska\AutoGridBundle\View\TemplateArea;
 use F0ska\AutoGridTestBundle\Repository\CustomActionExampleRepository;
 use F0ska\AutoGridTestBundle\Security\CustomActionExampleVoter;
 

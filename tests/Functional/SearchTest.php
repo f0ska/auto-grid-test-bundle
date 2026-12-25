@@ -118,6 +118,28 @@ class SearchTest extends WebTestCase
         $this->assertStringNotContainsString('search', $location);
     }
 
+    public function testClearedFieldSelectionSearchesInAllFields(): void
+    {
+        $client = static::createClient();
+        $crawler = $client->request('GET', '/auto-grid/corporate');
+        $agId = $this->getAgIdFromForm($crawler, 'form[name^="search-"]');
+
+        $crawler = $client->request('GET', '/auto-grid/corporate?' . http_build_query([
+            'agId' => $agId,
+            'agAction' => 'grid',
+            'agParams' => ['search' => ['term' => 'invoice', 'fields' => ['name']]],
+        ]));
+        $form = $crawler->filter('form[name^="search-"]')->form();
+        $values = $form->getPhpValues();
+        $this->assertSame(['name'], array_values($values[$form->getName()]['fields']));
+        unset($values[$form->getName()]['fields']);
+        $client->request('POST', $form->getUri(), $values);
+
+        $location = $client->getResponse()->headers->get('Location') ?? '';
+        $this->assertStringContainsString('agParams%5Bsearch%5D%5Bterm%5D=invoice', $location);
+        $this->assertStringNotContainsString('agParams%5Bsearch%5D%5Bfields%5D', $location);
+    }
+
     public function testSearchResetsPageAndPreservesFilterOrderAndLimit(): void
     {
         $client = static::createClient();

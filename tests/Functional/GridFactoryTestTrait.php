@@ -12,10 +12,13 @@ declare(strict_types=1);
 
 namespace F0ska\AutoGridTestBundle\Tests\Functional;
 
+use Closure;
+use F0ska\AutoGridBundle\BundleConfiguration;
+use F0ska\AutoGridBundle\Event\CustomizeEvent;
 use F0ska\AutoGridBundle\Event\GridEvent;
 use F0ska\AutoGridBundle\Factory\AutoGridFactory;
 use F0ska\AutoGridBundle\Grid\AutoGrid;
-use F0ska\AutoGridBundle\Service\ConfigurationService;
+use F0ska\AutoGridBundle\Grid\GridContext;
 use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\RequestStack;
@@ -61,9 +64,19 @@ trait GridFactoryTestTrait
     {
         $config = self::getContainer()->getParameter('f0ska_auto_grid.config');
         $config['request']['single_parameter_mode'] = true;
-        self::getContainer()->set(
-            ConfigurationService::class,
-            new ConfigurationService($config, $this->requestStack())
+        self::getContainer()->set(BundleConfiguration::class, new BundleConfiguration($config));
+    }
+
+    /**
+     * Changes every grid that is created afterwards.
+     *
+     * @param Closure(GridContext): GridContext $change
+     */
+    private function customize(Closure $change): void
+    {
+        self::getContainer()->get('event_dispatcher')->addListener(
+            CustomizeEvent::EVENT_NAME,
+            static fn(CustomizeEvent $event) => $event->setGrid($change($event->getGrid()))
         );
     }
 
