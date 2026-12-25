@@ -17,6 +17,7 @@ use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
+use F0ska\AutoGridBundle\Attribute\Entity\HtmlClass;
 use F0ska\AutoGridBundle\Attribute\EntityField\AssociatedField;
 use F0ska\AutoGridBundle\Attribute\EntityField\Filterable;
 use F0ska\AutoGridBundle\Attribute\EntityField\Label;
@@ -27,6 +28,13 @@ use F0ska\AutoGridBundle\Attribute\EntityField\VirtualColumn;
 use F0ska\AutoGridBundle\Attribute\Permission;
 
 #[ORM\Entity]
+// Keeps the buttons in view while a wide table scrolls: first the classes of Bootstrap, then those of Tailwind CSS.
+#[HtmlClass(
+    actionColumnHeader: 'position-sticky end-0 z-1 text-end text-nowrap align-middle'
+        . ' sticky bg-zinc-50 py-2 pr-4 pl-3',
+    actionColumnValue: 'position-sticky end-0 text-end text-nowrap pt-0 pb-0 align-middle'
+        . ' sticky bg-white [tr:hover>&]:bg-zinc-50 py-1! pr-4 pl-3',
+)]
 class BlogArticle
 {
     #[ORM\Id]
