@@ -289,7 +289,8 @@ class RenderingTest extends KernelTestCase
      */
     private function readRenderedTemplates(Profile $profile): array
     {
-        $names = $profile->isTemplate() ? [$profile->getTemplate()] : [];
+        // Only the blocks of a form theme are rendered.
+        $names = $profile->isTemplate() || $profile->isBlock() ? [$profile->getTemplate()] : [];
         foreach ($profile as $child) {
             array_push($names, ...$this->readRenderedTemplates($child));
         }

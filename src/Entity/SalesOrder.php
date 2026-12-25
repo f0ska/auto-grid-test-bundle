@@ -21,6 +21,7 @@ use F0ska\AutoGridBundle\Attribute\Entity\ExportAction;
 use F0ska\AutoGridBundle\Attribute\Entity\MassAction;
 use F0ska\AutoGridBundle\Attribute\Entity\RowActionPermission;
 use F0ska\AutoGridBundle\Attribute\Entity\Template;
+use F0ska\AutoGridBundle\Attribute\EntityField\AssociationSearch;
 use F0ska\AutoGridBundle\Attribute\EntityField\Filterable;
 use F0ska\AutoGridBundle\Attribute\EntityField\FormOptions;
 use F0ska\AutoGridBundle\Attribute\EntityField\FormType;
@@ -65,6 +66,7 @@ class SalesOrder
     #[ORM\ManyToOne]
     #[ORM\JoinColumn(nullable: false)]
     #[Filterable]
+    #[AssociationSearch('name')]
     #[Position(-1)]
     private ?CorporateClient $client = null;
 

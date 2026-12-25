@@ -132,6 +132,25 @@ class OrdersPageTest extends WebTestCase
         }
     }
 
+    public function testClientIsChosenBySearchInFilterAndForm(): void
+    {
+        $order = $this->createOrder(OrderStatus::New);
+        $list = $this->openList($order);
+        $edit = $this->client->request('GET', $list->filter('tbody a[href*="agAction=edit"]')->attr('href'));
+
+        foreach (['filter-client-orders' => $list, 'form-orders' => $edit] as $name => $page) {
+            $select = $page->filter(sprintf('select[name="%s[client]"]', $name));
+            $this->assertCount($page === $edit ? 1 : 0, $select->filter('option:not([value=""])'));
+            $this->client->request('GET', strstr($select->attr('data-url'), '#', true) . '&' . http_build_query([
+                'agForm' => $select->attr('data-form'),
+                'agField' => $select->attr('data-field'),
+            ]));
+            $answer = json_decode((string) $this->client->getResponse()->getContent(), true);
+            $this->assertCount(20, $answer['results']);
+            $this->assertTrue($answer['hasMore']);
+        }
+    }
+
     private function openList(SalesOrder $order): Crawler
     {
         return $this->client->request('GET', '/auto-grid/orders?' . http_build_query([
