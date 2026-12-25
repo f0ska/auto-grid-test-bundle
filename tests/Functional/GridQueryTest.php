@@ -38,6 +38,7 @@ use F0ska\AutoGridTestBundle\Entity\ShipmentLabelExample;
 use F0ska\AutoGridTestBundle\Entity\WarehouseExample;
 use F0ska\AutoGridTestBundle\Enum\Color;
 use F0ska\AutoGridTestBundle\Tests\Fixtures\Doctrine\FieldFunction;
+use F0ska\AutoGridTestBundle\Tests\Fixtures\Form\LimitsType;
 use F0ska\AutoGridTestBundle\Tests\Fixtures\Query\CallbackCondition;
 use F0ska\AutoGridTestBundle\Tests\Fixtures\Query\CallbackSearch;
 use LogicException;
@@ -45,6 +46,8 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\TestWith;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Clock\DatePoint;
+use Symfony\Component\Form\Extension\Core\Type\CollectionType;
+use Symfony\Component\Form\Extension\Core\Type\TextType;
 use Symfony\Component\Security\Core\Authentication\Token\TokenInterface;
 use Symfony\Component\Security\Core\Authorization\AccessDecisionManager;
 use Symfony\Component\Security\Core\Authorization\AuthorizationChecker;
@@ -128,6 +131,31 @@ class GridQueryTest extends KernelTestCase
 
             return [['search' => ['term' => 'x']], []];
         }];
+    }
+
+    #[TestWith([CollectionType::class])]
+    #[TestWith([LimitsType::class])]
+    public function testCustomConditionWithCollectionFormReceivesSeveralValues(string $formType): void
+    {
+        $shipments = array_map(fn(string $suffix) => $this->createShipment($this->token . $suffix), ['a', 'b', 'c']);
+        self::getContainer()->set(ExactCondition::class, new CallbackCondition(
+            static fn(RecordQueryBuilder $builder, string $path, mixed $value): string => sprintf(
+                '%s BETWEEN %s AND %s',
+                $path,
+                $builder->bind($value['min']),
+                $builder->bind($value['max'])
+            )
+        ));
+        $this->customizeFilter(
+            'reference',
+            condition: ExactCondition::class,
+            formType: $formType,
+            formOptions: ['entry_type' => TextType::class, 'data' => ['min' => null, 'max' => null]],
+            additionalFields: []
+        );
+        $state = ['filter' => ['reference' => ['min' => $this->token . 'a', 'max' => $this->token . 'b']]];
+
+        $this->assertPage([$shipments[0], $shipments[1]], $this->readPage(ShipmentExample::class, $state));
     }
 
     public function testContextEntriesOnOneToManyAssociationConcernTheSameRecord(): void
