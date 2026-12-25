@@ -56,6 +56,7 @@ use Symfony\Component\Form\Extension\Core\Type\DateTimeType;
 use Symfony\Component\Form\Extension\Core\Type\EnumType;
 use Symfony\Component\Form\Extension\Core\Type\TextType;
 use Symfony\Component\Form\FormFactoryInterface;
+use Symfony\Component\Validator\Constraints\NotBlank;
 
 class DefinitionProviderTest extends KernelTestCase
 {
@@ -142,6 +143,18 @@ class DefinitionProviderTest extends KernelTestCase
 
         $this->assertTrue($region->editable);
         $this->assertNull($region->filter);
+    }
+
+    public function testRequiredAssociationIsCheckedInFormAndNotInFilter(): void
+    {
+        $holder = $this->define(CompositeKeyHolder::class)->fields;
+        $this->assertTrue($holder['region']->formOptions['required']);
+        $this->assertEquals([new NotBlank()], $holder['region']->formOptions['constraints']);
+        $this->assertArrayNotHasKey('constraints', $holder['origin']->formOptions);
+
+        $author = $this->define(BlogArticle::class)->fields['author'];
+        $this->assertEquals([new NotBlank()], $author->formOptions['constraints']);
+        $this->assertArrayNotHasKey('constraints', $author->filter->formOptions ?? []);
     }
 
     public function testIndexAndFilterableOfTheTargetGiveToManyFieldNoFilter(): void

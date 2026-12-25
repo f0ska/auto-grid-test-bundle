@@ -31,21 +31,26 @@ use F0ska\AutoGridTestBundle\Doctrine\DeviceSerial;
 use F0ska\AutoGridTestBundle\Entity\Announcement;
 use F0ska\AutoGridTestBundle\Entity\ContainerExample;
 use F0ska\AutoGridTestBundle\Entity\DeviceExample;
+use F0ska\AutoGridTestBundle\Entity\OtherTypesExample;
 use F0ska\AutoGridTestBundle\Entity\SealExample;
 use F0ska\AutoGridTestBundle\Entity\ShipmentExample;
 use F0ska\AutoGridTestBundle\Entity\ShipmentLabelExample;
 use F0ska\AutoGridTestBundle\Entity\WarehouseExample;
+use F0ska\AutoGridTestBundle\Enum\Color;
 use F0ska\AutoGridTestBundle\Tests\Fixtures\Doctrine\FieldFunction;
 use F0ska\AutoGridTestBundle\Tests\Fixtures\Query\CallbackCondition;
 use F0ska\AutoGridTestBundle\Tests\Fixtures\Query\CallbackSearch;
 use LogicException;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\TestWith;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
+use Symfony\Component\Clock\DatePoint;
 use Symfony\Component\Security\Core\Authentication\Token\TokenInterface;
 use Symfony\Component\Security\Core\Authorization\AccessDecisionManager;
 use Symfony\Component\Security\Core\Authorization\AuthorizationChecker;
 use Symfony\Component\Security\Core\Authorization\Voter\Vote;
 use Symfony\Component\Security\Core\Authorization\Voter\Voter;
+use Symfony\Component\Uid\Uuid;
 
 /**
  * Records that a grid finds, counts, loads and hands over.
@@ -469,12 +474,40 @@ class GridQueryTest extends KernelTestCase
         $this->assertNotNull($submit([$outside, 999999999, $denied, $allowed, $allowed])->getResponse());
         $this->assertSame([['mark', [$allowed]]], $events);
 
-        foreach ([[], [$denied], ['not an id']] as $ids) {
+        $refused = 'Not Allowed: the action is not available for any of the selected records';
+        foreach ([[[$denied], $refused], [[999999999], $refused], [[], ''], [['not an id'], '']] as [$ids, $message]) {
             $grid = $submit($ids);
             $this->assertNull($grid->getResponse());
-            $this->assertCount(1, $this->renderGrid($grid)->filter('.alert-danger'));
+            $error = $this->renderGrid($grid)->filter('.alert-danger');
+            $this->assertCount(1, $error);
+            $this->assertStringContainsString($message, $error->text());
         }
         $this->assertCount(1, $events);
+    }
+
+    #[TestWith(['dayPointType', '2021-03-10', '2021-03-10', '2021-03-11'])]
+    #[TestWith(['timePointType', '14:30:00', '14:30:00', '14:30:01'])]
+    public function testDatePointsAreFilteredByRange(string $field, string $value, string $last, string $next): void
+    {
+        $guid = Uuid::v4()->toRfc4122();
+        $record = $this->save((new OtherTypesExample())
+            ->setEnumType(Color::cases()[0])
+            ->setDecimalType('1.00')
+            ->setGuidType($guid)
+            ->setDatePointType(new DatePoint('2021-03-10 14:30:00'))
+            ->setDayPointType(new DatePoint('2021-03-10'))
+            ->setTimePointType(new DatePoint('1970-01-01 14:30:00')));
+
+        foreach ([
+            [['from' => $value, 'to' => $last], [$record]],
+            [['from' => $next, 'to' => ''], []],
+        ] as [$range, $expected]) {
+            $this->startRequest();
+            $this->assertPage($expected, $this->readPage(
+                OtherTypesExample::class,
+                ['filter' => ['guidType' => $guid, $field => $range]]
+            ));
+        }
     }
 
     #[DataProvider('exports')]

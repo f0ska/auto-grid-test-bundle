@@ -142,6 +142,42 @@ class AssociationSearchTest extends KernelTestCase
         $this->assertSame('other ' . $token, $container->seal->name);
     }
 
+    #[TestWith([false])]
+    #[TestWith([true])]
+    public function testMissingRequiredAssociationIsErrorOfItsField(bool $isSearch): void
+    {
+        if ($isSearch) {
+            $this->enableSearch('author');
+        }
+        $title = $this->createRecord(BlogArticle::class, 'article');
+        $article = self::getContainer()->get(EntityManagerInterface::class)
+            ->getRepository(BlogArticle::class)
+            ->findOneBy(['title' => $title]);
+        $this->startRequest(['agId' => 'items', 'agAction' => 'edit', 'agParams' => ['id' => $article->getId()]]);
+        $form = $this->renderGrid($this->createGrid(BlogArticle::class, 'items'))->filter('form[name="form-items"]');
+
+        $refused = $this->submit($form, BlogArticle::class, 'author', '', []);
+        $this->assertNull($refused->getResponse());
+        $form = $this->renderGrid($refused)->filter('form[name="form-items"]');
+        $this->assertSame(['This value should not be blank.'], $form->filter('.invalid-feedback')->extract(['_text']));
+        $this->assertCount(1, $form->filter('select.is-invalid[name="form-items[author]"]'));
+    }
+
+    public function testOptionalAssociationIsSavedWithoutValue(): void
+    {
+        $this->createRecord(ContainerExample::class, 'container');
+        $entityManager = self::getContainer()->get(EntityManagerInterface::class);
+        $container = $entityManager->getRepository(ContainerExample::class)
+            ->findOneBy(['name' => 'container ' . $this->token]);
+        $this->startRequest(['agId' => 'items', 'agAction' => 'edit', 'agParams' => ['id' => $container->id]]);
+        $form = $this->renderGrid($this->createGrid(ContainerExample::class, 'items'))
+            ->filter('form[name="form-items"]');
+
+        $this->assertNotNull($this->submit($form, ContainerExample::class, 'seal', '', [])->getResponse());
+        $entityManager->refresh($container);
+        $this->assertNull($container->seal);
+    }
+
     /**
      * @param list<Permission> $actions
      * @param list<Permission> $fields

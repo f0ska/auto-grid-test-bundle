@@ -63,8 +63,16 @@ class EmployeesPageTest extends WebTestCase
         $crawler = $client->request('GET', '/auto-grid/employees/hr');
         $crawler = $client->request('GET', $crawler->filter('a[href*="agAction=view"]')->attr('href'));
         $crawler = $client->request('GET', $crawler->filter('a[href*="agAction=edit"]')->attr('href'));
-        $client->submit($crawler->filter('form[name^="form-"]')->form());
+        $form = $crawler->filter('form[name^="form-"]')->form();
 
+        $values = $form->getPhpValues();
+        $values[$form->getName()]['_token'] = 'invalid';
+        $refused = $client->request('POST', $form->getUri(), $values)->filter('form[name^="form-"]');
+        $this->assertCount(1, $refused->filter('.alert-danger'));
+        $this->assertCount(1, $refused->filterXPath('//*[contains(@class, "alert-danger")][following::section]'));
+        $this->assertStringContainsString('CSRF', $refused->filter('.alert-danger')->text());
+
+        $client->submit($form);
         $this->assertStringContainsString('agAction=grid', (string) $client->getResponse()->headers->get('Location'));
     }
 }

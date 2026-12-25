@@ -14,6 +14,7 @@ namespace F0ska\AutoGridTestBundle\Tests\Fixtures\Entity;
 
 use Doctrine\ORM\Mapping as ORM;
 use F0ska\AutoGridBundle\Attribute\Entity\RowActionPermission;
+use F0ska\AutoGridBundle\Attribute\EntityField\FormOptions;
 use F0ska\AutoGridTestBundle\Tests\Fixtures\Attribute\ShortLabel;
 
 #[ORM\Entity]
@@ -29,7 +30,14 @@ class CompositeKeyHolder
     public string $reference = '';
 
     #[ORM\ManyToOne]
-    #[ORM\JoinColumn(name: 'region_country', referencedColumnName: 'country')]
-    #[ORM\JoinColumn(name: 'region_code', referencedColumnName: 'code')]
+    #[ORM\JoinColumn(name: 'region_country', referencedColumnName: 'country', nullable: false)]
+    #[ORM\JoinColumn(name: 'region_code', referencedColumnName: 'code', nullable: false)]
     public ?CompositeKeyRecord $region = null;
+
+    /** A listener sets it when the form has no value. */
+    #[ORM\ManyToOne]
+    #[ORM\JoinColumn(name: 'origin_country', referencedColumnName: 'country', nullable: false)]
+    #[ORM\JoinColumn(name: 'origin_code', referencedColumnName: 'code', nullable: false)]
+    #[FormOptions(['required' => false])]
+    public ?CompositeKeyRecord $origin = null;
 }
