@@ -47,6 +47,7 @@ use F0ska\AutoGridTestBundle\Tests\Fixtures\Entity\InvalidSubfieldOptions;
 use F0ska\AutoGridTestBundle\Tests\Fixtures\Entity\SearchableCompositeKeyHolder;
 use F0ska\AutoGridTestBundle\Tests\Fixtures\Entity\SearchableToManyPath;
 use F0ska\AutoGridTestBundle\Tests\Fixtures\Entity\SearchableToManySubfield;
+use F0ska\AutoGridTestBundle\Tests\Fixtures\Entity\TypedAssociationHolder;
 use F0ska\AutoGridTestBundle\Tests\Fixtures\Entity\UnknownAdditionalField;
 use F0ska\AutoGridTestBundle\Tests\Fixtures\Entity\UnknownSearchField;
 use F0ska\AutoGridTestBundle\Tests\Fixtures\Entity\UnknownSubfield;
@@ -151,10 +152,47 @@ class DefinitionProviderTest extends KernelTestCase
         $this->assertTrue($holder['region']->formOptions['required']);
         $this->assertEquals([new NotBlank()], $holder['region']->formOptions['constraints']);
         $this->assertArrayNotHasKey('constraints', $holder['origin']->formOptions);
+        $this->assertArrayNotHasKey('setter', $holder['origin']->formOptions);
 
-        $author = $this->define(BlogArticle::class)->fields['author'];
-        $this->assertEquals([new NotBlank()], $author->formOptions['constraints']);
-        $this->assertArrayNotHasKey('constraints', $author->filter->formOptions ?? []);
+        $article = $this->define(BlogArticle::class)->fields;
+        $this->assertEquals([new NotBlank()], $article['author']->formOptions['constraints']);
+        $this->assertArrayNotHasKey('constraints', $article['author']->filter->formOptions ?? []);
+        $this->assertFilterHasNoSetter($article['author']);
+    }
+
+    public function testFilterDoesNotWriteWithSetterOfOwnField(): void
+    {
+        $this->assertFilterHasNoSetter($this->define(BlogArticle::class)->fields['title']);
+        $this->assertFilterHasNoSetter($this->define(DateTimeTypesExample::class)->fields['datetimeType']);
+    }
+
+    public function testAssociationWithOwnFormTypeIsCheckedOnlyIfRequired(): void
+    {
+        $fields = $this->define(TypedAssociationHolder::class)->fields;
+        foreach (['author', 'reviewer', 'editor'] as $name) {
+            $this->assertTrue($fields[$name]->formOptions['required'] ?? null, $name);
+            $this->assertEquals([new NotBlank()], $fields[$name]->formOptions['constraints'], $name);
+        }
+        $this->assertSame([TypedAssociationHolder::class, 'writeReviewer'], $fields['reviewer']->formOptions['setter']);
+        $this->assertFilterHasNoSetter($fields['reviewer']);
+        $this->assertFalse($fields['translator']->formOptions['required']);
+        $this->assertArrayNotHasKey('required', $fields['sponsor']->formOptions);
+        foreach (['translator', 'sponsor'] as $name) {
+            $this->assertArrayNotHasKey('constraints', $fields[$name]->formOptions, $name);
+            $this->assertArrayNotHasKey('setter', $fields[$name]->formOptions, $name);
+        }
+
+        $record = new TypedAssociationHolder();
+        $authors = self::getContainer()->get('doctrine')->getRepository(BlogAuthor::class);
+        $record->author = $author = $authors->findOneBy([]);
+        $form = self::getContainer()->get(FormFactoryInterface::class)
+            ->createBuilder(options: ['csrf_protection' => false], data: $record)
+            ->add('author', $fields['author']->formType, $fields['author']->formOptions)
+            ->getForm();
+        $form->submit(['author' => '']);
+
+        $this->assertSame('This value should not be blank.', $form->get('author')->getErrors()[0]?->getMessage());
+        $this->assertSame($author, $record->author);
     }
 
     public function testIndexAndFilterableOfTheTargetGiveToManyFieldNoFilter(): void
@@ -244,6 +282,14 @@ class DefinitionProviderTest extends KernelTestCase
             )),
             'total',
         ];
+    }
+
+    private function assertFilterHasNoSetter(FieldDefinition $field): void
+    {
+        $this->assertArrayHasKey('setter', $field->formOptions);
+        $this->assertNotNull($field->filter);
+        $options = $field->filter->formOptions;
+        $this->assertArrayNotHasKey('setter', $options['entry_options'] ?? $options);
     }
 
     /**

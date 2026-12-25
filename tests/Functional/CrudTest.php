@@ -28,6 +28,19 @@ class CrudTest extends WebTestCase
         $crawler = $client->request('GET', $createUrl);
         $this->assertResponseIsSuccessful();
 
+        // The setter of the date refuses null.
+        $form = $crawler->filter('form')->form();
+        $crawler = $client->submit($form, [
+            $form->getName() . '[name]' => 'CRUD Test Item',
+            $form->getName() . '[enabled]' => '1',
+            $form->getName() . '[publishAt]' => '',
+        ]);
+        $this->assertResponseIsSuccessful();
+        $this->assertSame(
+            ['This value should not be blank.'],
+            $crawler->filter('.invalid-feedback')->extract(['_text'])
+        );
+
         $form = $crawler->filter('form')->form();
         $client->submit($form, [
             $form->getName() . '[name]' => 'CRUD Test Item',
@@ -64,6 +77,17 @@ class CrudTest extends WebTestCase
         $editUrl = $crawler->filter('a[href*="agAction=edit"]')->attr('href');
         $crawler = $client->request('GET', $editUrl);
         $this->assertResponseIsSuccessful();
+
+        $form = $crawler->filter('form')->form();
+        $crawler = $client->submit($form, [$form->getName() . '[name]' => '   ']);
+        $this->assertResponseIsSuccessful();
+        $this->assertSame(
+            ['This value should not be blank.'],
+            $crawler->filter('.invalid-feedback')->extract(['_text'])
+        );
+        $entityManager->clear();
+        $entity = $entityManager->getRepository(Announcement::class)->find($entityId);
+        $this->assertSame('CRUD Test Item', $entity->getName());
 
         $form = $crawler->filter('form')->form();
         $client->submit($form, [

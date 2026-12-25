@@ -122,7 +122,7 @@ class BlogArticle
         return $this->author;
     }
 
-    public function setAuthor(?BlogAuthor $author): static
+    public function setAuthor(BlogAuthor $author): static
     {
         $this->author = $author;
 

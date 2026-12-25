@@ -11,9 +11,14 @@
 declare(strict_types=1);
 namespace F0ska\AutoGridTestBundle\Tests\Functional;
 
+use DateTimeImmutable;
+use F0ska\AutoGridBundle\Attribute\Permission;
+use F0ska\AutoGridBundle\Grid\GridContext;
 use F0ska\AutoGridTestBundle\Entity\Announcement;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\TestWith;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
+use Symfony\Component\DomCrawler\Crawler;
 
 /**
  * State of a grid that a request describes.
@@ -60,6 +65,38 @@ class GridStateTest extends KernelTestCase
         yield 'encoded text is not JSON' => [true, ['_ag' => 'x'], 'Bad request'];
         yield 'encoded action is missing' => [true, ['_ag' => base64_encode('["items"]')], 'Bad request'];
         yield 'code is an array' => [true, ['_ag' => ['x']], 'Bad request'];
+    }
+
+    #[TestWith([false])]
+    #[TestWith([true])]
+    public function testLinkOfGridWithIdZeroIsUsed(bool $isSingleParameter): void
+    {
+        if ($isSingleParameter) {
+            $this->useSingleParameter();
+        }
+        $this->startRequest();
+        $link = $this->renderGrid($this->createGrid(Announcement::class, '0'))->selectLink('50')->attr('href');
+        parse_str((string) parse_url((string) $link, PHP_URL_QUERY), $query);
+
+        $this->startRequest($query);
+        $page = $this->renderGrid($this->createGrid(Announcement::class, '0'));
+
+        $this->assertCount(0, $page->filter('.alert-danger'));
+        $this->assertSame('50', $page->filter('tfoot .btn-group')->last()->filter('.active')->text());
+    }
+
+    #[TestWith([false, ['agId' => '', 'agAction' => '', 'agParams' => '']])]
+    #[TestWith([true, ['_ag' => '']])]
+    public function testEmptyRequestAddressesNoGrid(bool $isSingleParameter, array $query): void
+    {
+        if ($isSingleParameter) {
+            $this->useSingleParameter();
+        }
+        $this->startRequest($query);
+
+        $page = $this->renderGrid($this->createGrid(Announcement::class, 'items'));
+
+        $this->assertCount(0, $page->filter('.alert-danger'));
     }
 
     public function testHugePageOfEmptyResultShowsEmptyGrid(): void
@@ -110,5 +147,50 @@ class GridStateTest extends KernelTestCase
 
         $this->assertNull($grid->getResponse());
         $this->assertSame('50', $this->renderGrid($grid)->filter('tfoot .btn-group')->last()->filter('.active')->text());
+    }
+
+    public function testRestoredPageOfMissingRecordBecomesInitialPage(): void
+    {
+        $entityManager = self::getContainer()->get('doctrine')->getManager();
+        $name = 'Deleted ' . bin2hex(random_bytes(6));
+        $record = (new Announcement())->setName($name)->setEnabled(true)->setPublishAt(new DateTimeImmutable());
+        $entityManager->persist($record);
+        $entityManager->flush();
+        $view = ['agId' => 'items', 'agAction' => 'view', 'agParams' => ['id' => $record->getId()]];
+        $isViewAllowed = true;
+        $this->customize(static function (GridContext $grid) use (&$isViewAllowed): GridContext {
+            return $grid->action === 'view' ? $grid->withDefinition(
+                title: 'Title of the record',
+                permissions: [new Permission('view', $isViewAllowed)]
+            ) : $grid;
+        });
+        $this->startRequest($view);
+        $session = $this->requestStack()->getSession();
+        $this->createGrid(Announcement::class, 'items');
+        $open = function (array $query, mixed ...$arguments) use ($session): Crawler {
+            $this->startRequest($query);
+            $this->requestStack()->getCurrentRequest()?->setSession($session);
+            $this->createGrid(Announcement::class, 'other');
+
+            return $this->renderGrid($this->createGrid(Announcement::class, 'items', ...$arguments));
+        };
+        $useOther = ['agId' => 'other', 'agAction' => 'grid'];
+        $this->assertStringContainsString($name, $open($useOther)->text());
+
+        $isViewAllowed = false;
+        $this->assertStringContainsString('Not Allowed', $open($useOther)->filter('.alert-danger')->text(''));
+
+        $isViewAllowed = true;
+        $missing = ['id' => $record->getId()];
+        $entityManager->remove($record);
+        $entityManager->flush();
+        $page = $open($useOther, initialParameters: ['limit' => 50]);
+        $this->assertCount(0, $page->filter('.alert-danger'));
+        $this->assertSame('50', $page->filter('tfoot .btn-group')->last()->filter('.active')->text());
+        $this->assertStringNotContainsString('Title of the record', $page->text());
+
+        $page = $open($useOther, initialAction: 'view', initialParameters: $missing);
+        $this->assertStringContainsString('Not found', $page->filter('.alert-danger')->text(''));
+        $this->assertStringContainsString('Not found', $open($view)->filter('.alert-danger')->text(''));
     }
 }

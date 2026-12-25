@@ -25,6 +25,7 @@ use F0ska\AutoGridBundle\Query\RecordQueryBuilder;
 use F0ska\AutoGridBundle\Query\Search\DefaultSearch;
 use F0ska\AutoGridTestBundle\Entity\BlogArticle;
 use F0ska\AutoGridTestBundle\Entity\BlogAuthor;
+use F0ska\AutoGridTestBundle\Entity\BlogComment;
 use F0ska\AutoGridTestBundle\Entity\BlogTag;
 use F0ska\AutoGridTestBundle\Entity\ContainerExample;
 use F0ska\AutoGridTestBundle\Entity\SealExample;
@@ -142,25 +143,40 @@ class AssociationSearchTest extends KernelTestCase
         $this->assertSame('other ' . $token, $container->seal->name);
     }
 
-    #[TestWith([false])]
-    #[TestWith([true])]
-    public function testMissingRequiredAssociationIsErrorOfItsField(bool $isSearch): void
-    {
+    /**
+     * @param class-string $class Its setter refuses null only for the author of an article.
+     */
+    #[TestWith([BlogArticle::class, 'author'])]
+    #[TestWith([BlogArticle::class, 'author', true])]
+    #[TestWith([BlogComment::class, 'article'])]
+    public function testMissingRequiredAssociationIsErrorOfItsField(
+        string $class,
+        string $field,
+        bool $isSearch = false
+    ): void {
         if ($isSearch) {
-            $this->enableSearch('author');
+            $this->enableSearch($field);
         }
+        $entityManager = self::getContainer()->get(EntityManagerInterface::class);
         $title = $this->createRecord(BlogArticle::class, 'article');
-        $article = self::getContainer()->get(EntityManagerInterface::class)
-            ->getRepository(BlogArticle::class)
-            ->findOneBy(['title' => $title]);
-        $this->startRequest(['agId' => 'items', 'agAction' => 'edit', 'agParams' => ['id' => $article->getId()]]);
-        $form = $this->renderGrid($this->createGrid(BlogArticle::class, 'items'))->filter('form[name="form-items"]');
+        $record = $article = $entityManager->getRepository(BlogArticle::class)->findOneBy(['title' => $title]);
+        $authorId = $article->getAuthor()->getId();
+        if ($class === BlogComment::class) {
+            $record = (new BlogComment())->setComment('Text')->setArticle($article)->setAuthor($article->getAuthor());
+            $entityManager->persist($record);
+            $entityManager->flush();
+        }
+        $this->startRequest(['agId' => 'items', 'agAction' => 'edit', 'agParams' => ['id' => $record->getId()]]);
+        $form = $this->renderGrid($this->createGrid($class, 'items'))->filter('form[name="form-items"]');
 
-        $refused = $this->submit($form, BlogArticle::class, 'author', '', []);
+        $refused = $this->submit($form, $class, $field, '', []);
         $this->assertNull($refused->getResponse());
         $form = $this->renderGrid($refused)->filter('form[name="form-items"]');
         $this->assertSame(['This value should not be blank.'], $form->filter('.invalid-feedback')->extract(['_text']));
-        $this->assertCount(1, $form->filter('select.is-invalid[name="form-items[author]"]'));
+        $this->assertCount(1, $form->filter(sprintf('select.is-invalid[name="form-items[%s]"]', $field)));
+        $entityManager->clear();
+        $article = $entityManager->getRepository(BlogArticle::class)->find($article->getId());
+        $this->assertSame($authorId, $article->getAuthor()->getId());
     }
 
     public function testOptionalAssociationIsSavedWithoutValue(): void
