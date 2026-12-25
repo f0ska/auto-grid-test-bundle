@@ -474,7 +474,7 @@ class GridQueryTest extends KernelTestCase
         $this->assertNotNull($submit([$outside, 999999999, $denied, $allowed, $allowed])->getResponse());
         $this->assertSame([['mark', [$allowed]]], $events);
 
-        $refused = 'Not Allowed: the action is not available for any of the selected records';
+        $refused = 'The action is not available for any of the selected records.';
         foreach ([[[$denied], $refused], [[999999999], $refused], [[], ''], [['not an id'], '']] as [$ids, $message]) {
             $grid = $submit($ids);
             $this->assertNull($grid->getResponse());
