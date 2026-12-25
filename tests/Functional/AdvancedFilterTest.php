@@ -13,6 +13,7 @@ declare(strict_types=1);
 namespace F0ska\AutoGridTestBundle\Tests\Functional;
 
 use F0ska\AutoGridTestBundle\Entity\Employee;
+use PHPUnit\Framework\Attributes\TestWith;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 
 class AdvancedFilterTest extends WebTestCase
@@ -52,6 +53,28 @@ class AdvancedFilterTest extends WebTestCase
             strpos($content, 'name="search-'),
             strpos($content, '<details class="autogrid-inline-details mb-0"')
         );
+    }
+
+    #[TestWith(['auto-grid-bootstrap'])]
+    #[TestWith(['auto-grid-tailwind'])]
+    public function testInlineFilterClosesAndShowsTheNumberOfActiveFilters(string $theme): void
+    {
+        $client = static::createClient();
+        $crawler = $client->request('GET', '/' . $theme . '/clients');
+        $this->assertSame(0, $crawler->filter('details + a')->count());
+        $this->assertStringNotContainsString('(', $crawler->filter('details summary')->text());
+
+        $form = $crawler->filter('details form[name^="filter-"]')->form();
+        $client->submit($form, [
+            $form->getName() . '[name]' => 'a',
+            $form->getName() . '[status]' => $crawler->filter('details select option:not([value=""])')->attr('value'),
+        ]);
+        $crawler = $client->followRedirect();
+        $this->assertNull($crawler->filter('details')->attr('open'));
+        $this->assertStringContainsString('(2)', $crawler->filter('details summary')->text());
+
+        $crawler = $client->click($crawler->filter('details + a')->link());
+        $this->assertStringNotContainsString('(', $crawler->filter('details summary')->text());
     }
 
     public function testAdvancedFiltering(): void
