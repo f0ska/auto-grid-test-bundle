@@ -110,6 +110,11 @@
             margin-top: 3rem;
         }
 
+        /* Turbo interrupts the smooth scrolling of Bootstrap when a link leads to a grid. */
+        :root {
+            scroll-behavior: auto;
+        }
+
         /* Keeps the title of a grid visible below the fixed navigation bar when a link leads to the grid. */
         .autogrid {
             scroll-margin-top: 4.5rem;
