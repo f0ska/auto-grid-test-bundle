@@ -1,0 +1,19 @@
+{% extends '@F0skaAutoGridTest/photo_contest/layout.html.twig' %}
+{% import '@F0skaAutoGridTest/components/theme_switcher.html.twig' as agt %}
+
+{% block title %}Send a photo - AutoGrid{% endblock %}
+
+{% block content %}
+    {{ agt.infoBlock('Page of a participant: add a photo, crop it and see your entry.', [
+        'The page opens on the form: <code>initialAction</code> is &quot;create&quot;',
+        'Same entity as in the moderation, other permissions: <code>#[Permission(gridId: ...)]</code>',
+        'Upload by <strong>drag and drop</strong> with a preview: <code>DropzoneType</code> of Symfony UX',
+        '<strong>Cropping</strong> of the stored photo: <code>CropperType</code> of Symfony UX'
+    ]) }}
+
+    <p class="text-center">
+        <a class="btn btn-outline-secondary" href="{{ agt_theme_url(null, 'auto_grid_test_photo_contest') }}">To the moderation</a>
+    </p>
+
+    {{ ag_render(grid) }}
+{% endblock %}

@@ -1,0 +1,36 @@
+{% extends '@F0skaAutoGridTest/base.html.twig' %}
+{% import '@F0skaAutoGridTest/components/theme_switcher.html.twig' as agt %}
+
+{% block title %}Stock - AutoGrid{% endblock %}
+
+{% block content %}
+    {{ agt.infoBlock('Read-only stock report of one warehouse. Choose a warehouse and the columns that you need.', [
+        'Identifier with another name: <code>sku</code>',
+        'Items of one warehouse: <code>queryExpression</code> with a parameter',
+        'Sets of columns: the <code>customization</code> argument and a listener of <code>CustomizeEvent</code>',
+        'Expected deliveries from another system: a listener of <code>GridEvent</code>',
+        'Filter by the stock level with an own <strong>filter condition</strong>',
+        'Own templates before and after the grid, and row colours: <code>#[Template]</code>',
+        'Units with <code>#[ValueSuffix]</code>',
+        'No actions, so no column for them',
+        'Porto is closed: a message with <code>GridUserMessageException</code>'
+    ]) }}
+
+    <div class="d-flex flex-wrap justify-content-between gap-2 mb-4">
+        {% for parameter, links in {
+            warehouse: { berlin: 'Berlin', lviv: 'Lviv', porto: 'Porto' },
+            preset: { overview: 'Overview', counting: 'Counting', purchasing: 'Purchasing' }
+        } %}
+            <ul class="nav nav-pills">
+                {% for value, label in links %}
+                    <li class="nav-item">
+                        <a class="nav-link {{ value in [warehouse.value, preset.value] ? 'active' }}"
+                           href="{{ agt_theme_url(null, null, { (parameter): value }) }}">{{ label }}</a>
+                    </li>
+                {% endfor %}
+            </ul>
+        {% endfor %}
+    </div>
+
+    {{ ag_render(grid) }}
+{% endblock %}

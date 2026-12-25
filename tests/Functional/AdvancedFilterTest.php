@@ -12,7 +12,7 @@ declare(strict_types=1);
 
 namespace F0ska\AutoGridTestBundle\Tests\Functional;
 
-use F0ska\AutoGridTestBundle\Entity\AdvancedArticleExample;
+use F0ska\AutoGridTestBundle\Entity\Employee;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 
 class AdvancedFilterTest extends WebTestCase
@@ -20,7 +20,7 @@ class AdvancedFilterTest extends WebTestCase
     public function testBootstrap5AdvancedFilterUsesModalByDefault(): void
     {
         $client = static::createClient();
-        $crawler = $client->request('GET', '/auto-grid/advanced');
+        $crawler = $client->request('GET', '/auto-grid/employees');
 
         $this->assertResponseIsSuccessful();
 
@@ -34,10 +34,10 @@ class AdvancedFilterTest extends WebTestCase
         $this->assertSame(0, $crawler->filter('details form[name^="filter-"]')->count());
     }
 
-    public function testCorporateDashboardCanRenderCollapsedInlineAdvancedFilter(): void
+    public function testClientsPageCanRenderCollapsedInlineAdvancedFilter(): void
     {
         $client = static::createClient();
-        $crawler = $client->request('GET', '/auto-grid/corporate');
+        $crawler = $client->request('GET', '/auto-grid/clients');
 
         $this->assertResponseIsSuccessful();
 
@@ -59,7 +59,7 @@ class AdvancedFilterTest extends WebTestCase
         $client = static::createClient();
 
         // 1. Load grid with Advanced Filter enabled
-        $crawler = $client->request('GET', '/auto-grid/advanced');
+        $crawler = $client->request('GET', '/auto-grid/employees');
         $this->assertResponseIsSuccessful();
 
         // 2. Find the advanced filter form (starting with 'filter-')
@@ -73,12 +73,12 @@ class AdvancedFilterTest extends WebTestCase
 
         // 3. Get search criteria from DB
         $entityManager = self::getContainer()->get('doctrine')->getManager();
-        $entity = $entityManager->getRepository(AdvancedArticleExample::class)->findOneBy([]);
-        $searchTitle = $entity->getTitle();
+        $entity = $entityManager->getRepository(Employee::class)->findOneBy([]);
+        $name = $entity->getName();
 
         // 4. Submit advanced filter
         $client->submit($form, [
-            $formName . '[title]' => $searchTitle,
+            $formName . '[name]' => $name,
         ]);
 
         $client->followRedirect();
@@ -86,6 +86,6 @@ class AdvancedFilterTest extends WebTestCase
 
         // 5. Verify results
         $crawler = $client->getCrawler();
-        $this->assertGreaterThan(0, $crawler->filter('table tbody tr:contains("' . $searchTitle . '")')->count());
+        $this->assertGreaterThan(0, $crawler->filter('table tbody tr:contains("' . $name . '")')->count());
     }
 }

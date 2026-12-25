@@ -12,13 +12,12 @@ declare(strict_types=1);
 
 namespace F0ska\AutoGridTestBundle\Tests\Functional;
 
+use F0ska\AutoGridBundle\Attribute\Permission;
 use F0ska\AutoGridBundle\Grid\GridContext;
 use F0ska\AutoGridBundle\Metadata\DefinitionProvider;
-use F0ska\AutoGridBundle\Query\RecordQueryBuilder;
 use F0ska\AutoGridBundle\Request\SearchParameter;
-use F0ska\AutoGridTestBundle\Entity\CorporateClientExample;
-use F0ska\AutoGridTestBundle\Entity\CustomFormExample;
-use F0ska\AutoGridTestBundle\Service\CustomFormSearchService;
+use F0ska\AutoGridTestBundle\Entity\CorporateClient;
+use F0ska\AutoGridTestBundle\Entity\ContestPhoto;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\DomCrawler\Field\ChoiceFormField;
@@ -33,7 +32,7 @@ class SearchTest extends WebTestCase
     public function testSearchFormRendersForSearchableEntity(): void
     {
         $client = static::createClient();
-        $crawler = $client->request('GET', '/auto-grid/corporate');
+        $crawler = $client->request('GET', '/auto-grid/clients');
 
         $this->assertResponseIsSuccessful();
         $this->assertSame(1, $crawler->filter('form[name^="search-"]')->count());
@@ -45,19 +44,10 @@ class SearchTest extends WebTestCase
         $this->assertGreaterThan(0, $crawler->filter('form[name^="search-"]:contains("Primary Contact")')->count());
     }
 
-    public function testSearchFormDoesNotRenderWhenSearchActionIsDenied(): void
-    {
-        $client = static::createClient();
-        $crawler = $client->request('GET', '/auto-grid/advanced');
-
-        $this->assertResponseIsSuccessful();
-        $this->assertSame(0, $crawler->filter('form[name^="search-"]')->count());
-    }
-
     public function testSearchActionRedirectsToGridWithNormalizedTerm(): void
     {
         $client = static::createClient();
-        $crawler = $client->request('GET', '/auto-grid/corporate');
+        $crawler = $client->request('GET', '/auto-grid/clients');
         $form = $crawler->filter('form[name^="search-"]')->form();
 
         $client->submit($form, [$form->getName() . '[term]' => '  invoice  ']);
@@ -71,7 +61,7 @@ class SearchTest extends WebTestCase
     public function testSearchActionRedirectsWithSelectedFields(): void
     {
         $client = static::createClient();
-        $crawler = $client->request('GET', '/auto-grid/corporate');
+        $crawler = $client->request('GET', '/auto-grid/clients');
         $form = $crawler->filter('form[name^="search-"]')->form();
         $this->untickSearchField($form, 1);
 
@@ -87,7 +77,7 @@ class SearchTest extends WebTestCase
     public function testSearchActionReindexesSelectedFields(): void
     {
         $client = static::createClient();
-        $crawler = $client->request('GET', '/auto-grid/corporate');
+        $crawler = $client->request('GET', '/auto-grid/clients');
         $form = $crawler->filter('form[name^="search-"]')->form();
         $this->untickSearchField($form, 0);
 
@@ -103,12 +93,12 @@ class SearchTest extends WebTestCase
     public function testEmptySearchRemovesSearchState(): void
     {
         $client = static::createClient();
-        $crawler = $client->request('GET', '/auto-grid/corporate');
+        $crawler = $client->request('GET', '/auto-grid/clients');
         $agId = $this->getAgIdFromForm($crawler, 'form[name^="search-"]');
 
         $crawler = $client->request(
             'GET',
-            sprintf('/auto-grid/corporate?agId=%s&agAction=grid&agParams[search][term]=invoice', $agId)
+            sprintf('/auto-grid/clients?agId=%s&agAction=grid&agParams[search][term]=invoice', $agId)
         );
         $form = $crawler->filter('form[name^="search-"]')->form();
         $client->submit($form, [$form->getName() . '[term]' => '']);
@@ -121,10 +111,10 @@ class SearchTest extends WebTestCase
     public function testClearedFieldSelectionSearchesInAllFields(): void
     {
         $client = static::createClient();
-        $crawler = $client->request('GET', '/auto-grid/corporate');
+        $crawler = $client->request('GET', '/auto-grid/clients');
         $agId = $this->getAgIdFromForm($crawler, 'form[name^="search-"]');
 
-        $crawler = $client->request('GET', '/auto-grid/corporate?' . http_build_query([
+        $crawler = $client->request('GET', '/auto-grid/clients?' . http_build_query([
             'agId' => $agId,
             'agAction' => 'grid',
             'agParams' => ['search' => ['term' => 'invoice', 'fields' => ['name']]],
@@ -143,13 +133,13 @@ class SearchTest extends WebTestCase
     public function testSearchResetsPageAndPreservesFilterOrderAndLimit(): void
     {
         $client = static::createClient();
-        $crawler = $client->request('GET', '/auto-grid/corporate');
+        $crawler = $client->request('GET', '/auto-grid/clients');
         $agId = $this->getAgIdFromForm($crawler, 'form[name^="search-"]');
 
         $crawler = $client->request(
             'GET',
             sprintf(
-                '/auto-grid/corporate?agId=%s&agAction=grid&agParams[filter][status]=active&agParams[order][name]=desc&agParams[limit]=50&agParams[page]=2',
+                '/auto-grid/clients?agId=%s&agAction=grid&agParams[filter][status]=active&agParams[order][name]=desc&agParams[limit]=50&agParams[page]=2',
                 $agId
             )
         );
@@ -169,7 +159,7 @@ class SearchTest extends WebTestCase
         $client = static::createClient();
         $entityManager = self::getContainer()->get('doctrine')->getManager();
         $name = 'Search ' . bin2hex(random_bytes(4));
-        $entity = (new CorporateClientExample())
+        $entity = (new CorporateClient())
             ->setName($name)
             ->setContactEmail($name . '@example.test')
             ->setRevenue('100.00')
@@ -180,7 +170,7 @@ class SearchTest extends WebTestCase
         $entityManager->flush();
         $entityManager->clear();
 
-        $crawler = $client->request('GET', '/auto-grid/corporate');
+        $crawler = $client->request('GET', '/auto-grid/clients');
         $form = $crawler->filter('form[name^="search-"]')->form();
 
         $client->submit($form, [$form->getName() . '[term]' => $name]);
@@ -195,13 +185,13 @@ class SearchTest extends WebTestCase
         $client = static::createClient();
         $entityManager = self::getContainer()->get('doctrine')->getManager();
         $needle = 'fs-' . bin2hex(random_bytes(4));
-        $nameMatch = (new CorporateClientExample())
+        $nameMatch = (new CorporateClient())
             ->setName('Name ' . $needle)
             ->setContactEmail('name-control@example.test')
             ->setRevenue('100.00')
             ->setStatus('active')
             ->setLastAuditAt(new \DateTimeImmutable());
-        $emailMatch = (new CorporateClientExample())
+        $emailMatch = (new CorporateClient())
             ->setName('Email control')
             ->setContactEmail($needle . '@example.test')
             ->setRevenue('100.00')
@@ -213,7 +203,7 @@ class SearchTest extends WebTestCase
         $entityManager->flush();
         $entityManager->clear();
 
-        $crawler = $client->request('GET', '/auto-grid/corporate');
+        $crawler = $client->request('GET', '/auto-grid/clients');
         $form = $crawler->filter('form[name^="search-"]')->form();
         $this->untickSearchField($form, 1);
 
@@ -228,12 +218,12 @@ class SearchTest extends WebTestCase
     public function testInvalidSearchParamsAreRejected(): void
     {
         $client = static::createClient();
-        $crawler = $client->request('GET', '/auto-grid/corporate');
+        $crawler = $client->request('GET', '/auto-grid/clients');
         $agId = $this->getAgIdFromForm($crawler, 'form[name^="search-"]');
 
         $client->request(
             'GET',
-            sprintf('/auto-grid/corporate?agId=%s&agAction=grid&agParams[search]=bad', $agId)
+            sprintf('/auto-grid/clients?agId=%s&agAction=grid&agParams[search]=bad', $agId)
         );
 
         $this->assertResponseIsSuccessful();
@@ -243,12 +233,12 @@ class SearchTest extends WebTestCase
     public function testInvalidSearchFieldsAreRejected(): void
     {
         $client = static::createClient();
-        $crawler = $client->request('GET', '/auto-grid/corporate');
+        $crawler = $client->request('GET', '/auto-grid/clients');
         $agId = $this->getAgIdFromForm($crawler, 'form[name^="search-"]');
 
         $client->request(
             'GET',
-            sprintf('/auto-grid/corporate?agId=%s&agAction=grid&agParams[search][term]=invoice&agParams[search][fields][]=unknown', $agId)
+            sprintf('/auto-grid/clients?agId=%s&agAction=grid&agParams[search][term]=invoice&agParams[search][fields][]=unknown', $agId)
         );
 
         $this->assertResponseIsSuccessful();
@@ -258,7 +248,7 @@ class SearchTest extends WebTestCase
     public function testInvalidSearchFormShowsValidationError(): void
     {
         $client = static::createClient();
-        $crawler = $client->request('GET', '/auto-grid/custom-form');
+        $crawler = $client->request('GET', '/auto-grid/photo-contest');
         $form = $crawler->filter('form[name^="search-"]')->form();
 
         $client->submit($form, [$form->getName() . '[term]' => 'ab']);
@@ -272,7 +262,7 @@ class SearchTest extends WebTestCase
         foreach ([255 => 0, 256 => 1] as $length => $errors) {
             $this->startRequest();
             $crawler = $this->renderGrid($this->createGrid(
-                CorporateClientExample::class,
+                CorporateClient::class,
                 initialParameters: ['search' => ['term' => str_repeat('ї', $length)]]
             ));
             $this->assertCount($errors, $crawler->filter(self::ERROR_SELECTOR));
@@ -294,66 +284,44 @@ class SearchTest extends WebTestCase
         );
     }
 
-    public function testSearchPermissionBlocksDirectAction(): void
+    public function testDeniedSearchHasNoFormAndIsRefused(): void
     {
-        $client = static::createClient();
-        $crawler = $client->request('GET', '/auto-grid/advanced');
-        $agId = $this->getAgIdFromForm($crawler, 'form[name^="filter-"]');
+        $this->customize(static fn(GridContext $grid): GridContext => $grid->withDefinition(
+            permissions: [new Permission('search', false)]
+        ));
 
-        $client->request(
-            'GET',
-            sprintf('/auto-grid/advanced?agId=%s&agAction=search', $agId)
-        );
+        $this->startRequest();
+        $page = $this->renderGrid($this->createGrid(CorporateClient::class, 'clients'));
+        $this->assertCount(0, $page->filter('form[name^="search-"]'));
 
-        $this->assertResponseIsSuccessful();
-        $this->assertSelectorTextContains(self::ERROR_SELECTOR, 'Not Allowed');
+        $this->startRequest(['agId' => 'clients', 'agAction' => 'search']);
+        $page = $this->renderGrid($this->createGrid(CorporateClient::class, 'clients'));
+        $this->assertStringContainsString('Not Allowed', $page->filter(self::ERROR_SELECTOR)->text());
     }
 
-    public function testCustomSearchServiceIsCalledAndSupportsNegatedTerms(): void
+    public function testSearchServiceFindsTermAndSupportsNegation(): void
     {
-        CustomFormSearchService::$calls = 0;
-        self::bootKernel();
-
+        $this->startRequest();
         $entityManager = self::getContainer()->get('doctrine')->getManager();
-        $needle = 'custom-negated-search-' . uniqid();
-
-        $titleMatch = (new CustomFormExample())
-            ->setTitle('Title ' . $needle)
-            ->setStatus(CustomFormExample::STATUS_NEW);
-        $noteMatch = (new CustomFormExample())
-            ->setTitle('Note match control')
-            ->setStatus(CustomFormExample::STATUS_PENDING)
-            ->setNote('Note ' . $needle);
-        $kept = (new CustomFormExample())
-            ->setTitle('Kept custom search control')
-            ->setStatus(CustomFormExample::STATUS_APPROVED)
-            ->setNote(null);
-
-        $entityManager->persist($titleMatch);
-        $entityManager->persist($noteMatch);
-        $entityManager->persist($kept);
+        $token = bin2hex(random_bytes(6));
+        $create = static fn(string $title, string $participant): ContestPhoto => (new ContestPhoto())
+            ->setPhoto('')
+            ->setTitle($title)
+            ->setParticipant($participant)
+            ->setStatus($token);
+        $byTitle = $create('Lighthouse at noon', 'Ada');
+        $byParticipant = $create('Harbour', 'Mr Lighthouse');
+        $other = $create('Harbour', 'Ada');
+        array_map($entityManager->persist(...), [$byTitle, $byParticipant, $other]);
         $entityManager->flush();
-        $searchService = new CustomFormSearchService();
 
-        $normalBuilder = (new RecordQueryBuilder($entityManager))
-            ->select('entity')
-            ->from(CustomFormExample::class, 'entity');
-        $searchService->apply($normalBuilder, $needle, ['title', 'note'], $this->createContext());
-        $normalIds = array_map(static fn (CustomFormExample $entity): int => (int) $entity->getId(), $normalBuilder->getQuery()->getResult());
-
-        $negatedBuilder = (new RecordQueryBuilder($entityManager))
-            ->select('entity')
-            ->from(CustomFormExample::class, 'entity');
-        $searchService->apply($negatedBuilder, 'not ' . $needle, ['title', 'note'], $this->createContext());
-        $negatedIds = array_map(static fn (CustomFormExample $entity): int => (int) $entity->getId(), $negatedBuilder->getQuery()->getResult());
-
-        $this->assertGreaterThan(0, CustomFormSearchService::$calls);
-        $this->assertContains($titleMatch->getId(), $normalIds);
-        $this->assertContains($noteMatch->getId(), $normalIds);
-        $this->assertNotContains($kept->getId(), $normalIds);
-        $this->assertNotContains($titleMatch->getId(), $negatedIds);
-        $this->assertNotContains($noteMatch->getId(), $negatedIds);
-        $this->assertContains($kept->getId(), $negatedIds);
+        $find = fn(string $term): array => $this->readPage(
+            ContestPhoto::class,
+            ['search' => ['term' => $term]],
+            context: ['status' => $token]
+        );
+        $this->assertPage([$byTitle, $byParticipant], $find('lighthouse'));
+        $this->assertPage([$other], $find('not lighthouse'));
     }
 
     private function createContext(): GridContext
@@ -361,7 +329,7 @@ class SearchTest extends WebTestCase
         return new GridContext(
             'test',
             'grid',
-            self::getContainer()->get(DefinitionProvider::class)->get(CorporateClientExample::class)
+            self::getContainer()->get(DefinitionProvider::class)->get(CorporateClient::class)
         );
     }
 

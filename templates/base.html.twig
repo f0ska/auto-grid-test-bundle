@@ -8,20 +8,22 @@
 {% set themeToolbarTemplate = '@F0skaAutoGridTest/components/toolbar/' ~ (themeKeyMap[currentTheme] ?? 'bootstrap5') ~ '.html.twig' %}
 
 {% set navItems = [
-    { route: 'auto_grid_test_basic', label: 'Basic example' },
-    { route: 'auto_grid_test_types', label: 'Field types' },
-    { route: 'auto_grid_test_relations', label: 'Relations' },
-    { route: 'auto_grid_test_advanced', label: 'Advanced' },
-    { route: 'auto_grid_test_custom_action', label: 'Custom Actions' },
-    { route: 'auto_grid_test_custom_form', label: 'Custom Form' },
-    { route: 'auto_grid_test_corporate', label: 'Corporate dashboard' },
-    { route: 'auto_grid_test_customization_service', label: 'Customization Service' }
+    { route: 'auto_grid_test_announcements', label: 'Announcements' },
+    { route: 'auto_grid_test_field_types', label: 'Field types' },
+    { route: 'auto_grid_test_blog', label: 'Blog' },
+    { route: 'auto_grid_test_employees', label: 'Employees' },
+    { route: 'auto_grid_test_clients', label: 'Clients' },
+    { route: 'auto_grid_test_orders', label: 'Orders' },
+    { route: 'auto_grid_test_photo_contest', label: 'Photo contest' },
+    { route: 'auto_grid_test_stock', label: 'Stock' }
 ] %}
 
 <!DOCTYPE html>
 <html>
 <head>
     <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    {% block turbo_cache_control %}{% endblock %}
     <title>{% block title %}AutoGrid Demo - {{ themeConfig.label }}{% endblock %}</title>
     <link rel="icon"
           href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 128 128%22><text y=%221.2em%22 font-size=%2296%22>⚫️</text><text y=%221.3em%22 x=%220.2em%22 font-size=%2276%22 fill=%22%23fff%22>sf</text></svg>">
@@ -103,12 +105,17 @@
             height: 20px;
         }
 
-        .autogrid-info-block {
-            position: relative;
+        .autogrid-info-block code {
+            white-space: nowrap;
         }
 
         .autogrid-demo-stack > .autogrid-demo-item + .autogrid-demo-item {
             margin-top: 3rem;
+        }
+
+        /* Keeps the title of a grid visible below the fixed navigation bar when a link leads to the grid. */
+        .autogrid {
+            scroll-margin-top: 4.5rem;
         }
 
         @media (max-width: 768px) {
@@ -142,13 +149,19 @@
 {{ agt.themeSwitcher() }}
 {% include themeToolbarTemplate with { navItems: navItems } %}
 <div id="main-content-wrapper" class="container mt-5">
-    {% for type, messages in app.flashes(['success', 'info', 'warning', 'danger', 'primary', 'secondary']) %}
-        {% for message in messages %}
-            <div class="alert alert-{{ type }}">
-                {{ message }}
-            </div>
+    {# Stays in view when a link to a grid scrolls the page. #}
+    <div class="toast-container position-fixed end-0 p-3" style="top: 4rem">
+        {% for type, messages in app.flashes(['success', 'danger']) %}
+            {% for message in messages %}
+                <div class="toast show align-items-center text-bg-{{ type }}" role="status">
+                    <div class="d-flex">
+                        <div class="toast-body">{{ message }}</div>
+                        <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast" aria-label="Close"></button>
+                    </div>
+                </div>
+            {% endfor %}
         {% endfor %}
-    {% endfor %}
+    </div>
     {% block content %}{% endblock %}
 </div>
 </body>

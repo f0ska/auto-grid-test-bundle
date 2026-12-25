@@ -11,7 +11,7 @@
 declare(strict_types=1);
 namespace F0ska\AutoGridTestBundle\Tests\Functional;
 
-use F0ska\AutoGridTestBundle\Entity\BasicExample;
+use F0ska\AutoGridTestBundle\Entity\Announcement;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
@@ -30,7 +30,7 @@ class GridStateTest extends KernelTestCase
         }
         $this->startRequest($query);
 
-        $crawler = $this->renderGrid($this->createGrid(BasicExample::class, 'items'));
+        $crawler = $this->renderGrid($this->createGrid(Announcement::class, 'items'));
 
         $this->assertStringContainsStringIgnoringCase($message, $crawler->filter('.alert-danger')->text(''));
     }
@@ -69,7 +69,7 @@ class GridStateTest extends KernelTestCase
             'agAction' => 'grid',
             'agParams' => ['page' => (string) PHP_INT_MAX, 'filter' => ['name' => 'missing ' . uniqid()]],
         ]);
-        $crawler = $this->renderGrid($this->createGrid(BasicExample::class, 'items'));
+        $crawler = $this->renderGrid($this->createGrid(Announcement::class, 'items'));
 
         $this->assertCount(1, $crawler->filter('tbody tr'));
         $this->assertStringNotContainsString((string) PHP_INT_MAX, $crawler->filter('tfoot')->html());
@@ -78,7 +78,7 @@ class GridStateTest extends KernelTestCase
     public function testChangedFilterLeavesThePage(): void
     {
         $this->startRequest(['agId' => 'items', 'agAction' => 'grid', 'agParams' => ['page' => 2, 'limit' => 20]]);
-        $crawler = $this->renderGrid($this->createGrid(BasicExample::class, 'items'));
+        $crawler = $this->renderGrid($this->createGrid(Announcement::class, 'items'));
         $form = $crawler->filter('form[name="filter-name-items"]');
         parse_str((string) parse_url((string) $form->attr('action'), PHP_URL_QUERY), $query);
         $this->assertSame('2', $query['agParams']['page']);
@@ -86,7 +86,7 @@ class GridStateTest extends KernelTestCase
         $this->startRequest($query, [
             'filter-name-items' => ['name' => 'a', '_token' => $form->filter('[name$="[_token]"]')->attr('value')],
         ]);
-        $location = (string) $this->createGrid(BasicExample::class, 'items')->getResponse()?->headers->get('Location');
+        $location = (string) $this->createGrid(Announcement::class, 'items')->getResponse()?->headers->get('Location');
         parse_str((string) parse_url($location, PHP_URL_QUERY), $query);
 
         $this->assertSame(['limit' => '20', 'filter' => ['name' => 'a']], $query['agParams']);
@@ -97,16 +97,16 @@ class GridStateTest extends KernelTestCase
         $pages = ['agId' => 'items', 'agAction' => 'grid', 'agParams' => ['limit' => 50]];
         $this->startRequest($pages);
         $session = $this->requestStack()->getSession();
-        $this->createGrid(BasicExample::class, 'items');
+        $this->createGrid(Announcement::class, 'items');
         foreach ([['agAction' => 'filter'], ['agAction' => 'view', 'agParams' => ['id' => 0]]] as $notPage) {
             $this->startRequest($notPage + $pages);
             $this->requestStack()->getCurrentRequest()?->setSession($session);
-            $this->createGrid(BasicExample::class, 'items');
+            $this->createGrid(Announcement::class, 'items');
         }
 
         $this->startRequest(['agId' => 'other', 'agAction' => 'grid']);
         $this->requestStack()->getCurrentRequest()?->setSession($session);
-        $grid = $this->createGrid(BasicExample::class, 'items');
+        $grid = $this->createGrid(Announcement::class, 'items');
 
         $this->assertNull($grid->getResponse());
         $this->assertSame('50', $this->renderGrid($grid)->filter('tfoot .btn-group')->last()->filter('.active')->text());

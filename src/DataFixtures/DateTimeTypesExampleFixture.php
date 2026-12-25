@@ -12,36 +12,37 @@ declare(strict_types=1);
 
 namespace F0ska\AutoGridTestBundle\DataFixtures;
 
-use DateTimeInterface;
+use DateTimeImmutable;
 use Doctrine\Bundle\FixturesBundle\Fixture;
 use Doctrine\Persistence\ObjectManager;
 use F0ska\AutoGridTestBundle\Entity\DateTimeTypesExample;
 use Faker\Factory;
-use Faker\ORM\Doctrine\Populator;
 
-class DateTimeTypesExampleFixture extends Fixture
+final class DateTimeTypesExampleFixture extends Fixture
 {
     public function load(ObjectManager $manager): void
     {
-        $generator = Factory::create();
-        $populator = new Populator($generator, $manager); // @phpstan-ignore argument.type
-        $populator->addEntity(
-            DateTimeTypesExample::class,
-            100,
-            [
-                'datetimetzType' => function () use ($generator) {
-                    return $generator->dateTime();
-                },
-                'datetimetzImmutableType' => function () use ($generator) {
-                    return date_create_immutable(
-                        $generator->dateTime()->format(DateTimeInterface::ATOM)
-                    );
-                },
-                'dateintervalType' => function () use ($generator) {
-                    return $generator->dateTime()->diff($generator->dateTime());
-                },
-            ]
-        );
-        $populator->execute();
+        $faker = Factory::create();
+        for ($i = 0; $i < 60; $i++) {
+            $date = $faker->dateTimeBetween('-1 year', '+1 year');
+            $immutable = DateTimeImmutable::createFromMutable($date);
+            $manager->persist(
+                (new DateTimeTypesExample())
+                    ->setDatetimeType($date)
+                    ->setDatetimeImmutableType($immutable)
+                    ->setDatetimetzType($date)
+                    ->setDatetimetzImmutableType($immutable)
+                    ->setDateType($date)
+                    ->setDateImmutableType($immutable)
+                    ->setTimeType($date)
+                    ->setTimeImmutableType($immutable)
+                    ->setDateintervalType($immutable->diff($immutable->modify(sprintf(
+                        '+%d days +%d hours',
+                        $faker->numberBetween(1, 90),
+                        $faker->numberBetween(0, 23)
+                    ))))
+            );
+        }
+        $manager->flush();
     }
 }

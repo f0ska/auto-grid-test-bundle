@@ -12,6 +12,7 @@ declare(strict_types=1);
 
 namespace F0ska\AutoGridTestBundle\Tests\Functional;
 
+use F0ska\AutoGridTestBundle\Form\ShipOrderType;
 use Symfony\Bundle\FrameworkBundle\Console\Application;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Console\Tester\CommandTester;
@@ -42,8 +43,9 @@ class FormIsolationTest extends KernelTestCase
 
     public function testFormOutsideGridKeepsConfiguredCsrfTokenId(): void
     {
-        $form = self::getContainer()->get(FormFactoryInterface::class)->createNamed('outside');
+        $form = self::getContainer()->get(FormFactoryInterface::class)->createNamed('outside', ShipOrderType::class);
 
-        $this->assertSame('submit', $form->getConfig()->getOption('csrf_token_id'));
+        // This value comes from the stateless token `submit` of the configuration.
+        $this->assertSame('csrf-token', $form->createView()['_token']->vars['value']);
     }
 }

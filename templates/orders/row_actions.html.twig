@@ -1,0 +1,22 @@
+{% extends view.theme ~ '/grid/column_value_action.html.twig' %}
+
+{% block autogrid_grid_row_action_delete %}
+    {% if ag_granted(grid, 'delete', entity) %}
+        <button type="submit" class="btn btn-sm btn-outline-danger"
+                form="{{ view.deleteForm.vars.attr.id }}"
+                name="{{ view.deleteForm.id.vars.full_name }}"
+                value="{{ ag_id(grid, entity) }}"
+                onclick="return confirm('Cancel the order {{ entity.number }}?');">Cancel</button>
+    {% endif %}
+{% endblock %}
+
+{% block autogrid_grid_row_custom_action %}
+    {% if ag_granted(grid, 'packing_slip', entity) %}
+        <a class="btn btn-sm btn-outline-secondary"
+           href="{{ ag_url(grid, 'packing_slip', {id: ag_id(grid, entity)}) }}">Packing slip</a>
+    {% endif %}
+    {% if ag_granted(grid, 'ship', entity) %}
+        <a class="btn btn-sm btn-success"
+           href="{{ ag_url(grid, 'ship', {id: ag_id(grid, entity)}) }}">Ship</a>
+    {% endif %}
+{% endblock %}

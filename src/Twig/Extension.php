@@ -23,7 +23,9 @@ class Extension extends AbstractExtension
             ],
             'infoBlock' => [
                 'wrapper' => 'alert alert-secondary border shadow-sm mb-4',
-                'title' => 'strong mb-2',
+                'title' => 'fw-semibold mb-2',
+                'row' => 'row',
+                'col' => 'col-md-6',
                 'list' => 'mb-0',
             ],
             'navbar' => [
@@ -51,7 +53,6 @@ class Extension extends AbstractExtension
             new TwigFunction('agt_theme_config', $this->getThemeConfig(...)),
             new TwigFunction('agt_theme_url', $this->getThemeUrl(...)),
             new TwigFunction('agt_is_nav_active', $this->isNavActive(...)),
-            new TwigFunction('agt_asset_hash', $this->getAssetHash(...)),
         ];
     }
 
@@ -74,24 +75,23 @@ class Extension extends AbstractExtension
     public function getThemeUrl(?string $theme = null, ?string $route = null, array $params = []): string
     {
         $request = $this->requestStack->getCurrentRequest();
-        $route = $route ?? $request->attributes->get('_route') ?? 'auto_grid_test_basic';
+        // Only a link to the present page keeps the parameters of its route.
+        $routeParams = $route === null ? $request->attributes->get('_route_params', []) : [];
+        $route = $route ?? $request->attributes->get('_route') ?? 'auto_grid_test_announcements';
         $targetTheme = $theme ?? $this->getCurrentTheme();
 
-        $routeParams = $request->attributes->get('_route_params', []);
         $routeParams['_theme'] = $targetTheme;
         $routeParams = array_merge($routeParams, $params);
 
         return $this->generateUrl($route, $routeParams);
     }
 
+    /**
+     * A subpage has the name of its page as the start of its route name.
+     */
     public function isNavActive(string $route): bool
     {
-        return $this->requestStack->getCurrentRequest()->attributes->get('_route') === $route;
-    }
-
-    public function getAssetHash(string $theme): string
-    {
-        return substr(md5($theme . date('Y-m-d')), 0, 8);
+        return str_starts_with($this->requestStack->getCurrentRequest()->attributes->get('_route'), $route);
     }
 
     private function generateUrl(string $route, array $params): string

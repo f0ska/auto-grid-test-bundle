@@ -12,7 +12,7 @@ declare(strict_types=1);
 
 namespace F0ska\AutoGridTestBundle\Tests\Functional;
 
-use F0ska\AutoGridTestBundle\Entity\BasicExample;
+use F0ska\AutoGridTestBundle\Entity\Announcement;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 
 class SortAndPaginationTest extends WebTestCase
@@ -42,7 +42,7 @@ class SortAndPaginationTest extends WebTestCase
         // Verify order (first item should have the highest ID)
         $highestId = $crawler->filter('table tbody tr')->first()->filter('td')->first()->text();
         $entityManager = self::getContainer()->get('doctrine')->getManager();
-        $lastEntity = $entityManager->getRepository(BasicExample::class)->findOneBy([], ['id' => 'DESC']);
+        $lastEntity = $entityManager->getRepository(Announcement::class)->findOneBy([], ['id' => 'DESC']);
         $this->assertEquals($lastEntity->getId(), (int)$highestId, 'Items not sorted by ID DESC correctly.');
     }
 
@@ -74,7 +74,7 @@ class SortAndPaginationTest extends WebTestCase
     public function testInvalidPaginationLimitFallsBackToDefault(): void
     {
         $client = static::createClient();
-        $crawler = $client->request('GET', '/auto-grid/?agId=basic-example&agAction=grid&agParams[limit]=999');
+        $crawler = $client->request('GET', '/auto-grid/?agId=announcement&agAction=grid&agParams[limit]=999');
         $this->assertResponseIsSuccessful();
 
         $this->assertCount(

@@ -40,7 +40,7 @@ class MentionExample
         #[ORM\ManyToOne]
         #[AssociatedField('articlesCount', label: 'Articles of the author')]
         #[Permission(allow: false)]
-        public ?BlogUserExample $author = null
+        public ?BlogAuthor $author = null
     ) {
     }
 }

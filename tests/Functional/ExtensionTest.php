@@ -24,7 +24,7 @@ use F0ska\AutoGridBundle\Exception\GridUserMessageException;
 use F0ska\AutoGridBundle\Exception\RenderException;
 use F0ska\AutoGridBundle\Grid\GridScope;
 use F0ska\AutoGridBundle\Twig\Extension;
-use F0ska\AutoGridTestBundle\Entity\BasicExample;
+use F0ska\AutoGridTestBundle\Entity\Announcement;
 use LogicException;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
@@ -58,12 +58,12 @@ class ExtensionTest extends KernelTestCase
                     ))
                     ->withField($definition->fields['description']->with(permissions: [new Permission(allow: false)]))
                     ->with(permissions: [new Permission('delete', false)]),
-                scope: new GridScope('basicExample.name = :name', [new Parameter('name', $record->getName())])
+                scope: new GridScope('announcement.name = :name', [new Parameter('name', $record->getName())])
             ));
         });
 
         $this->startRequest();
-        $crawler = $this->renderGrid($this->createGrid(BasicExample::class, 'items'));
+        $crawler = $this->renderGrid($this->createGrid(Announcement::class, 'items'));
         $this->assertStringContainsString('Changed label', $crawler->filter('thead')->text());
         $this->assertStringNotContainsString('Description', $crawler->filter('thead')->text());
         $this->assertStringContainsString((string) $record->getName(), $crawler->filter('tbody')->text());
@@ -71,19 +71,19 @@ class ExtensionTest extends KernelTestCase
         $this->assertCount(1, $crawler->filter('tbody a[href*="agAction=edit"]'));
         $this->assertCount(0, $crawler->filter('button[name^="delete-"]'));
 
-        $crawler = $this->renderGrid($this->createGrid(BasicExample::class, 'items', initialAction: 'create'));
+        $crawler = $this->renderGrid($this->createGrid(Announcement::class, 'items', initialAction: 'create'));
         $this->assertCount(1, $crawler->filter('input[data-changed="yes"]'));
         $this->assertCount(0, $crawler->filter('[name$="[description]"]'));
 
         $this->startRequest(['agId' => 'items', 'agAction' => 'grid', 'agParams' => ['order' => ['description' => 'asc']]]);
-        $crawler = $this->renderGrid($this->createGrid(BasicExample::class, 'items'));
+        $crawler = $this->renderGrid($this->createGrid(Announcement::class, 'items'));
         $this->assertStringContainsString('"description" is not sortable', $crawler->filter('.alert-danger')->text());
     }
 
     public function testGridWithResponseCannotBeRendered(): void
     {
         $this->startRequest();
-        $grid = $this->createGrid(BasicExample::class, 'items');
+        $grid = $this->createGrid(Announcement::class, 'items');
         $grid->setResponse(new Response('done'));
 
         $this->expectException(RenderException::class);
@@ -113,7 +113,7 @@ class ExtensionTest extends KernelTestCase
         $this->addRule(new RowActionPermission('record.open', ['edit', 'delete'], withContext: true));
 
         $this->startRequest();
-        $crawler = $this->renderGrid($this->createGrid(BasicExample::class, 'items', customization: ['open' => $open]));
+        $crawler = $this->renderGrid($this->createGrid(Announcement::class, 'items', customization: ['open' => $open]));
         $openRow = $crawler->filter(sprintf('tbody tr:contains("%s")', $open->getName()));
         $closedRow = $crawler->filter(sprintf('tbody tr:contains("%s")', $closed->getName()));
 
@@ -129,7 +129,7 @@ class ExtensionTest extends KernelTestCase
             '_token' => $form->filter('[name$="[_token]"]')->attr('value'),
         ]]);
         $crawler = $this->renderGrid(
-            $this->createGrid(BasicExample::class, 'items', customization: ['open' => $open])
+            $this->createGrid(Announcement::class, 'items', customization: ['open' => $open])
         );
         $this->assertStringContainsString('Not Allowed', $crawler->filter('.alert-danger')->text());
     }
@@ -143,7 +143,7 @@ class ExtensionTest extends KernelTestCase
         $this->expectException(LogicException::class);
         $this->expectExceptionMessage('No security voter votes on the attribute "record.opne"');
         $this->createGrid(
-            BasicExample::class,
+            Announcement::class,
             'items',
             initialAction: 'view',
             initialParameters: ['id' => $record->getId()]
@@ -161,7 +161,7 @@ class ExtensionTest extends KernelTestCase
 
         $this->startRequest();
         $crawler = $this->renderGrid($this->createGrid(
-            BasicExample::class,
+            Announcement::class,
             'items',
             initialAction: 'view',
             initialParameters: ['id' => $record->getId()]
@@ -177,9 +177,9 @@ class ExtensionTest extends KernelTestCase
         yield 'event of the action' => [EntityEvent::VIEW_EVENT_NAME];
     }
 
-    private function createRecord(): BasicExample
+    private function createRecord(): Announcement
     {
-        $record = (new BasicExample())
+        $record = (new Announcement())
             ->setName('Record ' . bin2hex(random_bytes(6)))
             ->setDescription('Kept')
             ->setEnabled(true)

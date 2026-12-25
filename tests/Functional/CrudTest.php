@@ -12,7 +12,7 @@ declare(strict_types=1);
 
 namespace F0ska\AutoGridTestBundle\Tests\Functional;
 
-use F0ska\AutoGridTestBundle\Entity\BasicExample;
+use F0ska\AutoGridTestBundle\Entity\Announcement;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 
 class CrudTest extends WebTestCase
@@ -40,7 +40,7 @@ class CrudTest extends WebTestCase
 
         // Verify in DB
         $entityManager = self::getContainer()->get('doctrine')->getManager();
-        $entity = $entityManager->getRepository(BasicExample::class)->findOneBy(['name' => 'CRUD Test Item']);
+        $entity = $entityManager->getRepository(Announcement::class)->findOneBy(['name' => 'CRUD Test Item']);
         $this->assertNotNull($entity, 'Entity was not found in DB after creation.');
         $entityId = $entity->getId();
 
@@ -74,7 +74,7 @@ class CrudTest extends WebTestCase
         $this->assertResponseIsSuccessful();
 
         $entityManager->clear();
-        $entity = $entityManager->getRepository(BasicExample::class)->find($entityId);
+        $entity = $entityManager->getRepository(Announcement::class)->find($entityId);
         $this->assertEquals('CRUD Test Item UPDATED', $entity->getName());
 
         // 4. DELETE
@@ -86,11 +86,11 @@ class CrudTest extends WebTestCase
         $crawler = $client->getCrawler();
 
         $row = $crawler->filter('tr:contains("CRUD Test Item UPDATED")');
-        $client->request('GET', sprintf('/auto-grid/?agId=basic-example&agAction=delete&agParams[id]=%d', $entityId));
+        $client->request('GET', sprintf('/auto-grid/?agId=announcement&agAction=delete&agParams[id]=%d', $entityId));
         $this->assertResponseIsSuccessful();
 
         $entityManager->clear();
-        $entity = $entityManager->getRepository(BasicExample::class)->find($entityId);
+        $entity = $entityManager->getRepository(Announcement::class)->find($entityId);
         $this->assertNotNull($entity, 'Entity should not be deleted by a GET delete request.');
 
         $crawler = $client->request('GET', '/auto-grid/');
@@ -114,7 +114,7 @@ class CrudTest extends WebTestCase
         $this->assertResponseIsSuccessful();
 
         $entityManager->clear();
-        $entity = $entityManager->getRepository(BasicExample::class)->find($entityId);
+        $entity = $entityManager->getRepository(Announcement::class)->find($entityId);
         $this->assertNotNull($entity, 'Entity should not be deleted when CSRF token is invalid.');
 
         $crawler = $client->request('GET', '/auto-grid/');
@@ -140,7 +140,7 @@ class CrudTest extends WebTestCase
         $this->assertResponseIsSuccessful();
 
         $entityManager->clear();
-        $entity = $entityManager->getRepository(BasicExample::class)->find($entityId);
+        $entity = $entityManager->getRepository(Announcement::class)->find($entityId);
         $this->assertNull($entity);
     }
 }

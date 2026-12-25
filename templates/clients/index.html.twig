@@ -1,0 +1,20 @@
+{% extends '@F0skaAutoGridTest/base.html.twig' %}
+{% import '@F0skaAutoGridTest/components/theme_switcher.html.twig' as agt %}
+
+{% block title %}Clients - AutoGrid{% endblock %}
+
+{% block content %}
+    {{ agt.infoBlock('Compact dashboard of corporate clients.', [
+        'Title, labels and order of the columns: <code>#[Title]</code>, <code>#[Label]</code>, <code>#[Position]</code>',
+        'Compact table and right-aligned amounts: <code>#[HtmlClass]</code>, <code>#[ColumnHtmlClass]</code>',
+        'Own page sizes with <code>#[PageLimits]</code>',
+        'Currency with <code>#[ValuePrefix]</code>, long names shortened with <code>#[GridTruncate]</code>',
+        '<strong>Search</strong> in the fields that you choose',
+        '<strong>Advanced filter</strong> above the table',
+        'The filter of the company name also searches the e-mail: <code>additionalFields</code>',
+        'Status badge with <code>#[ViewTemplate]</code>',
+        'Tax calculated by a <code>#[ViewService]</code>'
+    ]) }}
+
+    {{ ag_render(grid) }}
+{% endblock %}

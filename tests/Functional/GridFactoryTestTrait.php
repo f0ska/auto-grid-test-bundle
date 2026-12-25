@@ -38,7 +38,7 @@ trait GridFactoryTestTrait
         $url = '/auto-grid/?' . http_build_query($query);
         $request = Request::create($url, $submitted === null ? 'GET' : 'POST', $submitted ?? []);
         $request->headers->set('Origin', 'http://localhost');
-        $request->attributes->set('_route', 'auto_grid_test_basic');
+        $request->attributes->set('_route', 'auto_grid_test_announcements');
         $request->attributes->set('_route_params', ['_theme' => 'auto-grid']);
 
         $requestStack = $this->requestStack();

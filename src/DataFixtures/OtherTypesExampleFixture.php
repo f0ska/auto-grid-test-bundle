@@ -14,42 +14,28 @@ namespace F0ska\AutoGridTestBundle\DataFixtures;
 
 use Doctrine\Bundle\FixturesBundle\Fixture;
 use Doctrine\Persistence\ObjectManager;
-use F0ska\AutoGridTestBundle\Config\ExampleEnum;
 use F0ska\AutoGridTestBundle\Entity\OtherTypesExample;
+use F0ska\AutoGridTestBundle\Enum\Color;
 use Faker\Factory;
-use Faker\ORM\Doctrine\Populator;
-
-/* Symfony7 only *
-use DateTimeInterface;
 use Symfony\Component\Clock\DatePoint;
-*/
 
-class OtherTypesExampleFixture extends Fixture
+final class OtherTypesExampleFixture extends Fixture
 {
     public function load(ObjectManager $manager): void
     {
-        $generator = Factory::create();
-        $populator = new Populator($generator, $manager); // @phpstan-ignore argument.type
-        $populator->addEntity(
-            OtherTypesExample::class,
-            100,
-            [
-                'enumType' => function () use ($generator) {
-                    return $generator->randomElement([ExampleEnum::Red, ExampleEnum::Green, ExampleEnum::Blue]);
-                },
-                'decimalType' => function () use ($generator) {
-                    return $generator->randomFloat(2, 0, 99999);
-                },
-                'guidType' => function () use ($generator) {
-                    return $generator->uuid();
-                },
-                /* Symfony7 only *
-                'datePointType' => function () use ($generator) {
-                    return new DatePoint($generator->dateTime()->format(DateTimeInterface::ATOM));
-                },
-                */
-            ]
-        );
-        $populator->execute();
+        $faker = Factory::create();
+        for ($i = 0; $i < 60; $i++) {
+            $date = DatePoint::createFromMutable($faker->dateTimeBetween('-1 year', '+1 year'));
+            $manager->persist(
+                (new OtherTypesExample())
+                    ->setEnumType($faker->randomElement(Color::cases()))
+                    ->setDecimalType((string) $faker->randomFloat(2, 1, 9999))
+                    ->setGuidType($faker->uuid())
+                    ->setDatePointType($date)
+                    ->setDayPointType($date)
+                    ->setTimePointType($date)
+            );
+        }
+        $manager->flush();
     }
 }

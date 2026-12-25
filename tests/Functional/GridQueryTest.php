@@ -28,7 +28,7 @@ use F0ska\AutoGridBundle\Query\GridQueryFactory;
 use F0ska\AutoGridBundle\Query\RecordQueryBuilder;
 use F0ska\AutoGridBundle\Query\Search\DefaultSearch;
 use F0ska\AutoGridTestBundle\Doctrine\DeviceSerial;
-use F0ska\AutoGridTestBundle\Entity\BasicExample;
+use F0ska\AutoGridTestBundle\Entity\Announcement;
 use F0ska\AutoGridTestBundle\Entity\ContainerExample;
 use F0ska\AutoGridTestBundle\Entity\DeviceExample;
 use F0ska\AutoGridTestBundle\Entity\SealExample;
@@ -406,7 +406,7 @@ class GridQueryTest extends KernelTestCase
 
         foreach ([$other->getId(), 999999999] as $id) {
             $grid = $this->createGrid(
-                BasicExample::class,
+                Announcement::class,
                 'items',
                 initialAction: 'view',
                 initialParameters: ['id' => $id],
@@ -419,7 +419,7 @@ class GridQueryTest extends KernelTestCase
     public function testSavedRecordIsShownWhenTheFilterNoLongerMatches(): void
     {
         $record = $this->createBasicRecord($this->token);
-        $create = fn() => $this->createGrid(BasicExample::class, 'items', context: ['description' => $this->token]);
+        $create = fn() => $this->createGrid(Announcement::class, 'items', context: ['description' => $this->token]);
         $query = ['agId' => 'items', 'agAction' => 'edit', 'agParams' => [
             'id' => (string) $record->getId(),
             'filter' => ['name' => 'Record'],
@@ -441,7 +441,7 @@ class GridQueryTest extends KernelTestCase
 
     public function testMassActionReceivesOnlyAllowedRecordsOfTheScope(): void
     {
-        $this->useVoter('record.mark', static fn(BasicExample $record): bool => (bool) $record->isEnabled());
+        $this->useVoter('record.mark', static fn(Announcement $record): bool => (bool) $record->isEnabled());
         $this->customize(static fn($definition) => $definition->with(
             rowActionPermissions: [new RowActionPermission('record.mark', ['mark'])],
             massActions: [new MassAction('Mark')]
@@ -453,7 +453,7 @@ class GridQueryTest extends KernelTestCase
         $allowed = $this->createBasicRecord($this->token)->getId();
         $denied = $this->createBasicRecord($this->token, false)->getId();
         $outside = $this->createBasicRecord('other')->getId();
-        $create = fn() => $this->createGrid(BasicExample::class, 'items', context: ['description' => $this->token]);
+        $create = fn() => $this->createGrid(Announcement::class, 'items', context: ['description' => $this->token]);
         $form = $this->renderGrid($create())->filter('form[name="mass-items"]');
         parse_str((string) parse_url((string) $form->attr('action'), PHP_URL_QUERY), $query);
         $submit = function (array $ids) use ($create, $form, $query) {
@@ -539,10 +539,10 @@ class GridQueryTest extends KernelTestCase
         ];
     }
 
-    private function createBasicRecord(string $description, bool $enabled = true): BasicExample
+    private function createBasicRecord(string $description, bool $enabled = true): Announcement
     {
         return $this->save(
-            (new BasicExample())
+            (new Announcement())
                 ->setName('Record')
                 ->setDescription($description)
                 ->setEnabled($enabled)
@@ -551,7 +551,7 @@ class GridQueryTest extends KernelTestCase
     }
 
     /**
-     * @param Closure(BasicExample): bool $rule
+     * @param Closure(Announcement): bool $rule
      */
     private function useVoter(string $attribute, Closure $rule): void
     {

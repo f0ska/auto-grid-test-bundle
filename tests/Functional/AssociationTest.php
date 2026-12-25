@@ -16,9 +16,9 @@ use Closure;
 use F0ska\AutoGridBundle\Attribute\Permission;
 use F0ska\AutoGridBundle\Grid\GridContext;
 use F0ska\AutoGridBundle\View\DefaultViewService;
-use F0ska\AutoGridTestBundle\Entity\BlogArticleExample;
-use F0ska\AutoGridTestBundle\Entity\BlogArticleTagExample;
-use F0ska\AutoGridTestBundle\Entity\BlogUserExample;
+use F0ska\AutoGridTestBundle\Entity\BlogArticle;
+use F0ska\AutoGridTestBundle\Entity\BlogTag;
+use F0ska\AutoGridTestBundle\Entity\BlogAuthor;
 use F0ska\AutoGridTestBundle\Entity\ContainerExample;
 use F0ska\AutoGridTestBundle\Entity\MentionExample;
 use F0ska\AutoGridTestBundle\Entity\NewsExample;
@@ -46,17 +46,16 @@ class AssociationTest extends KernelTestCase
         $name = bin2hex(random_bytes(6));
         $entityManager = self::getContainer()->get('doctrine')->getManager();
         foreach (range(101, 150) as $number) {
-            $user = (new BlogUserExample())
-                ->setEmail($name . '@example.test')
-                ->setUsername("Author $number")
-                ->setLastIp('127.0.0.1');
-            $article = (new BlogArticleExample())
+            $user = (new BlogAuthor())
+                ->setEmail("author$number@$name.test")
+                ->setName("Author $number");
+            $article = (new BlogArticle())
                 ->setTitle("$name $number")
                 ->setContent('Text')
                 ->setPublished(true)
                 ->setAuthor($user);
             foreach (['First', 'Second'] as $tagName) {
-                $tag = (new BlogArticleTagExample())->setName("$tagName tag $number");
+                $tag = (new BlogTag())->setName("$tagName tag $number");
                 $entityManager->persist($tag);
                 $article->addTag($tag);
             }
@@ -73,21 +72,21 @@ class AssociationTest extends KernelTestCase
             'order' => ['title' => 'asc'],
             'limit' => $limit,
         ]]);
-        $rows = $this->renderGrid($this->createGrid(BlogArticleExample::class, 'items'))->filter('tbody tr');
+        $rows = $this->renderGrid($this->createGrid(BlogArticle::class, 'items'))->filter('tbody tr');
 
-        // Number of records, records, their authors, their tags, tags to choose in the filter.
-        $this->assertCount(5, $queries->getData()['default']);
+        // Number of records, records, their authors, their tags, authors and tags to choose in the filters.
+        $this->assertCount(6, $queries->getData()['default']);
         $texts = $rows->each(static fn(Crawler $row): string => $row->text());
         $this->assertCount($limit, $texts);
         foreach ($texts as $index => $text) {
             $number = 101 + $index;
-            $this->assertStringContainsString("Author $number", $text);
-            $this->assertStringContainsString("First tag $number, Second tag $number", $text);
+            $this->assertStringContainsString("Author $number author$number@$name.test", $text);
+            $this->assertStringContainsString("First tag $number Second tag $number", $text);
         }
     }
 
     /**
-     * @param Closure(BlogUserExample, int): list<object> $create Creates a record, last in the list, with its associated
+     * @param Closure(BlogAuthor, int): list<object> $create Creates a record, last in the list, with its associated
      *     records.
      * @param string|null $label Text of the row of the first record, null if the page has no visible association.
      */
@@ -101,7 +100,7 @@ class AssociationTest extends KernelTestCase
         $entityManager = self::getContainer()->get('doctrine')->getManager();
         $name = bin2hex(random_bytes(6));
         foreach (range(101, 150) as $number) {
-            $user = (new BlogUserExample())->setEmail($name)->setUsername($name)->setLastIp('127.0.0.1');
+            $user = (new BlogAuthor())->setEmail($name)->setName($name);
             $records = [$user, ...$create($user, $number)];
             array_map($entityManager->persist(...), $records);
         }
@@ -144,7 +143,7 @@ class AssociationTest extends KernelTestCase
     public static function associationsLoadedWithTheirRecord(): iterable
     {
         yield 'inverse side' => [
-            static function (BlogUserExample $user, int $number): array {
+            static function (BlogAuthor $user, int $number): array {
                 $shipment = (new ShipmentExample())->setReference("Shipment $number");
 
                 return [new ShipmentLabelExample($shipment, "Label $number"), $shipment];
@@ -153,7 +152,7 @@ class AssociationTest extends KernelTestCase
             'Label 150',
         ];
         yield 'target with subclasses' => [
-            static function (BlogUserExample $user, int $number): array {
+            static function (BlogAuthor $user, int $number): array {
                 $news = (new NewsExample())->setSource('Source')->setHeading("News $number");
 
                 return [$news, new MentionExample("Mention $number", $news)];
@@ -161,8 +160,8 @@ class AssociationTest extends KernelTestCase
             'content',
             'News 150',
         ];
-        $createWithAuthor = static function (BlogUserExample $user, int $number): array {
-            $article = (new BlogArticleExample())->setTitle('Title')->setContent('')->setPublished(true)->setAuthor($user);
+        $createWithAuthor = static function (BlogAuthor $user, int $number): array {
+            $article = (new BlogArticle())->setTitle('Title')->setContent('')->setPublished(true)->setAuthor($user);
 
             return [$article, new MentionExample("Mention $number", author: $user)];
         };

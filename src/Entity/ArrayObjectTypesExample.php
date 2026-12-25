@@ -14,23 +14,27 @@ namespace F0ska\AutoGridTestBundle\Entity;
 
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
+use F0ska\AutoGridBundle\Attribute\EntityField\Filterable;
 use F0ska\AutoGridBundle\Attribute\EntityField\GridTruncate;
-use F0ska\AutoGridTestBundle\Repository\ArrayObjectTypesExampleRepository;
+use F0ska\AutoGridBundle\Attribute\Permission;
 
-#[ORM\Entity(repositoryClass: ArrayObjectTypesExampleRepository::class)]
+#[ORM\Entity]
 class ArrayObjectTypesExample
 {
     #[ORM\Id]
     #[ORM\GeneratedValue]
     #[ORM\Column]
+    #[Permission('grid', allow: false)]
     private ?int $id = null; // @phpstan-ignore property.unusedType
 
     #[ORM\Column(type: Types::SIMPLE_ARRAY, nullable: true)]
     #[GridTruncate(20)]
+    #[Filterable]
     private array $simpleArray = [];
 
     #[ORM\Column]
     #[GridTruncate(20)]
+    #[Filterable]
     private array $jsonType = [];
 
     #[ORM\Column(type: Types::BINARY, length: 255)]

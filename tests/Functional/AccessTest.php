@@ -11,7 +11,7 @@
 declare(strict_types=1);
 namespace F0ska\AutoGridTestBundle\Tests\Functional;
 
-use F0ska\AutoGridTestBundle\Entity\BlogArticleExample;
+use F0ska\AutoGridTestBundle\Entity\BlogArticle;
 use F0ska\AutoGridTestBundle\Entity\CategoryExample;
 use F0ska\AutoGridTestBundle\Entity\ContentExample;
 use F0ska\AutoGridTestBundle\Entity\PageExample;
@@ -63,7 +63,7 @@ class AccessTest extends KernelTestCase
             ['order' => ['path' => 'asc']],
             '"path" is not sortable',
         ];
-        yield 'to-many' => [BlogArticleExample::class, 'all', ['order' => ['tags' => 'asc']], '"tags" is not sortable'];
+        yield 'to-many' => [BlogArticle::class, 'all', ['order' => ['tags' => 'asc']], '"tags" is not sortable'];
     }
 
     public function testDeniedFieldsAreHiddenAndLeftOutOfFilterAndSearch(): void

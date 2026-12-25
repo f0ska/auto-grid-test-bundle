@@ -27,11 +27,11 @@ use F0ska\AutoGridBundle\Metadata\DefinitionProvider;
 use F0ska\AutoGridBundle\Query\Filter\ContainsCondition;
 use F0ska\AutoGridBundle\Query\Filter\ExactCondition;
 use F0ska\AutoGridBundle\Query\Filter\RangeCondition;
-use F0ska\AutoGridTestBundle\Config\ExampleEnum;
+use F0ska\AutoGridTestBundle\Enum\Color;
 use F0ska\AutoGridTestBundle\Entity\ArrayObjectTypesExample;
-use F0ska\AutoGridTestBundle\Entity\BlogArticleExample;
-use F0ska\AutoGridTestBundle\Entity\BlogUserExample;
-use F0ska\AutoGridTestBundle\Entity\CustomActionExample;
+use F0ska\AutoGridTestBundle\Entity\BlogArticle;
+use F0ska\AutoGridTestBundle\Entity\BlogAuthor;
+use F0ska\AutoGridTestBundle\Entity\DateTimeTypesExample;
 use F0ska\AutoGridTestBundle\Entity\DeviceExample;
 use F0ska\AutoGridTestBundle\Entity\OtherTypesExample;
 use F0ska\AutoGridTestBundle\Entity\ShipmentExample;
@@ -63,14 +63,14 @@ class DefinitionProviderTest extends KernelTestCase
     {
         $enum = $this->define(OtherTypesExample::class)->fields['enumType'];
         $this->assertSame(EnumType::class, $enum->formType);
-        $this->assertSame(ExampleEnum::class, $enum->formOptions['class']);
+        $this->assertSame(Color::class, $enum->formOptions['class']);
 
-        $date = $this->define(CustomActionExample::class)->fields['publishAt'];
+        $date = $this->define(DateTimeTypesExample::class)->fields['datetimeType'];
         $this->assertSame(DateTimeType::class, $date->formType);
         $this->assertSame(RangeCondition::class, $date->filter?->condition);
         $this->assertSame(DateTimeType::class, $date->filter->formOptions['entry_type']);
 
-        $text = $this->define(BlogArticleExample::class)->fields['content'];
+        $text = $this->define(BlogArticle::class)->fields['content'];
         $this->assertSame(ContainsCondition::class, $text->filter?->condition);
 
         $fields = $this->define(ArrayObjectTypesExample::class)->fields;
@@ -106,11 +106,11 @@ class DefinitionProviderTest extends KernelTestCase
 
     public function testReadsEntityAndFieldAttributes(): void
     {
-        $article = $this->define(BlogArticleExample::class);
+        $article = $this->define(BlogArticle::class);
         $this->assertSame(['createdAt' => 'desc'], $article->defaultOrder);
-        $this->assertSame('username', $article->fields['author']->target?->label);
-        $this->assertSame('username', $article->fields['author']->formOptions['choice_label']);
-        $this->assertSame('Author Email', $article->fields['author:email']->label);
+        $this->assertSame('name', $article->fields['author']->target?->label);
+        $this->assertSame('name', $article->fields['author']->formOptions['choice_label']);
+        $this->assertSame('Author email', $article->fields['author:email']->label);
         $this->assertSame(FieldKind::AssociatedSubfield, $article->fields['author:email']->kind);
         $this->assertTrue($article->fields['tags']->filter?->formOptions['multiple']);
         $this->assertSame(FieldKind::Virtual, $article->fields['commentsCount']->kind);
@@ -119,7 +119,7 @@ class DefinitionProviderTest extends KernelTestCase
 
     public function testVirtualFieldDoesNotReplaceMappedField(): void
     {
-        $fields = $this->define(BlogUserExample::class)->fields;
+        $fields = $this->define(BlogAuthor::class)->fields;
 
         $this->assertArrayHasKey('id', $fields);
         $this->assertNotEmpty(array_filter($fields, static fn($field) => $field->kind === FieldKind::Virtual));

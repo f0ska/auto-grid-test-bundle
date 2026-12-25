@@ -1,0 +1,19 @@
+{% extends '@F0skaAutoGridTest/base.html.twig' %}
+{% import '@F0skaAutoGridTest/components/theme_switcher.html.twig' as agt %}
+
+{% block title %}Orders - AutoGrid{% endblock %}
+
+{% block content %}
+    {{ agt.infoBlock('Orders on their way from payment to shipping. The status decides what you can do with an order.', [
+        '<strong>UUID</strong> as the identifier',
+        '<strong>Mass actions</strong>: mark as paid; start packing, which opens the picking list',
+        '<strong>Export</strong> of the current view and of all orders',
+        'Buttons and actions that depend on the record: <code>#[RowActionPermission]</code> with a voter',
+        'Own action &quot;ship&quot; with a form and a button in the row',
+        'Own pages with <code>#[ActionRoute]</code>: a packing slip, and a cancellation instead of deletion',
+        'Total as <strong>money</strong>, with a filter from–to',
+        'Filter by <strong>several statuses</strong>'
+    ]) }}
+
+    {{ ag_render(grid) }}
+{% endblock %}

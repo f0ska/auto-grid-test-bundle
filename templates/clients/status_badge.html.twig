@@ -1,0 +1,7 @@
+{% set classes = {
+    active: 'bg-success',
+    pending: 'bg-warning text-dark',
+    inactive: 'bg-secondary',
+    archived: 'bg-danger'
+} %}
+<span class="badge {{ classes[value] }}">{{ value|capitalize }}</span>

@@ -23,7 +23,7 @@ class ErrorFlowTest extends WebTestCase
         $client = static::createClient();
         $client->request(
             'GET',
-            '/auto-grid/customization-service?agId=random-column-order&agAction=missing_action'
+            '/auto-grid/photo-contest?agId=moderation&agAction=missing_action'
         );
 
         $this->assertResponseIsSuccessful();
@@ -35,20 +35,20 @@ class ErrorFlowTest extends WebTestCase
         $client = static::createClient();
         $client->request(
             'GET',
-            '/auto-grid/customization-service?agId=random-column-order&agAction=view&agParams[id]=bad'
+            '/auto-grid/photo-contest?agId=moderation&agAction=view&agParams[id]=bad'
         );
 
         $this->assertResponseIsSuccessful();
         $this->assertSelectorTextContains(self::ERROR_SELECTOR, 'Invalid request parameter');
     }
 
-    public function testCustomizationCanThrowControlledUserMessage(): void
+    public function testListenerCanStopGridWithMessageForUser(): void
     {
         $client = static::createClient();
-        $client->request('GET', '/auto-grid/customization-service-error');
+        $client->request('GET', '/auto-grid/stock/porto');
 
         $this->assertResponseIsSuccessful();
-        $this->assertSelectorTextContains(self::ERROR_SELECTOR, 'Customization says no');
+        $this->assertSelectorTextContains(self::ERROR_SELECTOR, 'The warehouse Porto is closed for stocktaking.');
     }
 
     public function testMissingEntityShowsGridNotFoundMessage(): void
@@ -56,7 +56,7 @@ class ErrorFlowTest extends WebTestCase
         $client = static::createClient();
         $client->request(
             'GET',
-            '/auto-grid/customization-service?agId=random-column-order&agAction=view&agParams[id]=999999999'
+            '/auto-grid/photo-contest?agId=moderation&agAction=view&agParams[id]=999999999'
         );
 
         $this->assertResponseIsSuccessful();

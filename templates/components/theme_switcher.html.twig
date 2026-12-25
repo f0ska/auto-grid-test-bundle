@@ -6,52 +6,22 @@
     {% endif %}
 {% endmacro %}
 
-{% macro infoBlock(title, features) %}
-{% set config = agt_theme_config() %}
-{% set wrapperClass = config.infoBlock.wrapper|default('alert alert-secondary border shadow-sm mb-4') %}
-{% set titleClass = config.infoBlock.title|default('strong mb-2') %}
-{% set rowClass = config.infoBlock.rowClass|default('row') %}
-{% set colClass = config.infoBlock.colClass|default('col-md-' ~ (12 / 2)) %}
-<div class="autogrid-info-block {{ wrapperClass }}">
-    {% if title %}
-        <p class="{{ titleClass }}">{{ title }}</p>
-    {% endif %}
-    {% if features %}
-        {% set itemCount = features|length %}
-        {% set cols = itemCount > 3 ? 2 : 1 %}
-        {% set perCol = (itemCount / cols)|round(0, 'ceil') %}
-        {% if cols > 1 %}
-        <div class="{{ rowClass }}">
-            {% for i in 0..(cols - 1) %}
-                <div class="{{ colClass }}">
-                    <ul class="{{ config.infoBlock.list|default('mb-0') }}">
-                        {% for j in 0..(perCol - 1) %}
-                            {% set idx = (i * perCol) + j %}
-                            {% if idx < itemCount %}
-                                {% set feature = features[idx] %}
-                                {% if feature is iterable %}
-                                    <li>{{ feature[0]|raw }}</li>
-                                {% else %}
-                                    <li>{{ feature|raw }}</li>
-                                {% endif %}
-                            {% endif %}
-                        {% endfor %}
-                    </ul>
-                </div>
-            {% endfor %}
-        </div>
-        {% else %}
-        <ul class="{{ config.infoBlock.list|default('mb-0') }}">
-            {% for feature in features %}
-                {% if feature is iterable %}
-                    <li>{{ feature[0]|raw }}</li>
-                {% else %}
-                    <li>{{ feature|raw }}</li>
-                {% endif %}
-            {% endfor %}
-        </ul>
-        {% endif %}
-    {% endif %}
+{% macro infoBlock(intro, features) %}
+{% set config = agt_theme_config().infoBlock %}
+{% set isWide = features|length > 3 %}
+<div class="autogrid-info-block {{ config.wrapper }}">
+    <p class="{{ config.title }}">{{ intro }}</p>
+    <div class="{{ config.row }}">
+        {% for part in features|batch((features|length / (isWide ? 2 : 1))|round(0, 'ceil')) %}
+            <div class="{{ isWide ? config.col }}">
+                <ul class="{{ config.list }}">
+                    {% for feature in part %}
+                        <li>{{ feature|raw }}</li>
+                    {% endfor %}
+                </ul>
+            </div>
+        {% endfor %}
+    </div>
 </div>
 {% endmacro %}
 

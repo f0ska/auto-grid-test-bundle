@@ -16,7 +16,7 @@ use F0ska\AutoGridBundle\Attribute\EntityField\ColumnHtmlClass;
 use F0ska\AutoGridBundle\Definition\FieldDefinition;
 use F0ska\AutoGridBundle\Definition\FieldKind;
 use F0ska\AutoGridBundle\Twig\Extension as AutoGridExtension;
-use F0ska\AutoGridTestBundle\Entity\BasicExample;
+use F0ska\AutoGridTestBundle\Entity\Announcement;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 
@@ -40,7 +40,7 @@ class GridThemeClassTest extends WebTestCase
     public static function gridTableClassProvider(): array
     {
         return [
-            'bootstrap 5' => ['/auto-grid/corporate', ['table', 'table-hover', 'table-striped', 'table-sm']],
+            'bootstrap 5' => ['/auto-grid/clients', ['table', 'table-hover', 'table-striped', 'table-sm']],
         ];
     }
 
@@ -50,7 +50,7 @@ class GridThemeClassTest extends WebTestCase
 
         $extension = static::getContainer()->get(AutoGridExtension::class);
         $field = new FieldDefinition(
-            entityClass: BasicExample::class,
+            entityClass: Announcement::class,
             name: 'name',
             kind: FieldKind::Virtual,
             label: 'Name',

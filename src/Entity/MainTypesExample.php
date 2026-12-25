@@ -14,10 +14,10 @@ namespace F0ska\AutoGridTestBundle\Entity;
 
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
+use F0ska\AutoGridBundle\Attribute\EntityField\Filterable;
 use F0ska\AutoGridBundle\Attribute\Permission;
-use F0ska\AutoGridTestBundle\Repository\MainTypesExampleRepository;
 
-#[ORM\Entity(repositoryClass: MainTypesExampleRepository::class)]
+#[ORM\Entity]
 class MainTypesExample
 {
     #[ORM\Id]
@@ -27,6 +27,7 @@ class MainTypesExample
     private ?int $id = null; // @phpstan-ignore property.unusedType
 
     #[ORM\Column(length: 255)]
+    #[Filterable]
     private ?string $stringType = null;
 
     #[ORM\Column(type: Types::ASCII_STRING, length: 255)]
@@ -34,23 +35,27 @@ class MainTypesExample
     private $asciiStringType = null;
 
     #[ORM\Column(type: Types::TEXT)]
+    #[Filterable]
     private ?string $textType = null;
 
     #[ORM\Column]
+    #[Filterable]
     private ?bool $booleanType = null;
 
     #[ORM\Column]
+    #[Filterable]
     private ?int $integerType = null;
 
     #[ORM\Column(type: Types::SMALLINT)]
-    #[Permission('grid', allow: false)]
+    #[Filterable]
     private ?int $smallintType = null;
 
     #[ORM\Column(type: Types::BIGINT)]
-    #[Permission('grid', allow: false)]
+    #[Filterable]
     private ?string $bigintType = null;
 
     #[ORM\Column]
+    #[Filterable]
     private ?float $floatType = null;
 
     public function getId(): ?int

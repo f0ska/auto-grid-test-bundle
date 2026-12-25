@@ -5,11 +5,6 @@ services:
         autoconfigure: false
 
     F0ska\AutoGridTestBundle\:
-        resource: '../src/{Controller/*,DataFixtures/*,EventSubscriber/*,Repository/*,Security/*,Service/*,Twig/*}'
-        autowire: true
-        autoconfigure: true
-
-    F0ska\AutoGridTestBundle\View\:
-        resource: '../src/View/*'
+        resource: '../src/{Action,Controller,DataFixtures,EventSubscriber,Form,Query,Security,Service,Twig,View}/*'
         autowire: true
         autoconfigure: true

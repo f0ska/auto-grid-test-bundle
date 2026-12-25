@@ -76,9 +76,14 @@ class IdentifierTest extends KernelTestCase
         parse_str((string) parse_url($link, PHP_URL_QUERY), $link);
         $this->assertSame($id, $link['agParams']['id']);
         $this->assertSame($id, $page->filter('input[name="mass-items[ids][]"]')->attr('value'));
-        $token = static fn(string $form): ?string => $page
-            ->filter(sprintf('form[name="%s"] [name$="[_token]"]', $form))
-            ->attr('value');
+        // The token belongs to the session of the page that is opened before the submission.
+        $token = function (string $form) use ($query, $class): ?string {
+            $this->startRequest($query('grid', []));
+
+            return $this->renderGrid($this->createGrid($class, 'items'))
+                ->filter(sprintf('form[name="%s"] [name$="[_token]"]', $form))
+                ->attr('value');
+        };
 
         $this->startRequest($query('view', ['id' => $id]));
         $view = $this->renderGrid($this->createGrid($class, 'items'));

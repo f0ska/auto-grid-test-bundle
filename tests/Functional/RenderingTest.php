@@ -13,16 +13,18 @@ declare(strict_types=1);
 namespace F0ska\AutoGridTestBundle\Tests\Functional;
 
 use DateTimeImmutable;
+use F0ska\AutoGridBundle\Attribute\Entity\AdvancedFilter;
 use F0ska\AutoGridBundle\Attribute\Permission;
 use F0ska\AutoGridBundle\BundleConfiguration;
 use F0ska\AutoGridBundle\Definition\ButtonDisplay;
 use F0ska\AutoGridBundle\Grid\GridContext;
 use F0ska\AutoGridBundle\View\TemplateArea;
-use F0ska\AutoGridTestBundle\Entity\AdvancedArticleExample;
 use F0ska\AutoGridTestBundle\Entity\ArrayObjectTypesExample;
-use F0ska\AutoGridTestBundle\Entity\BasicExample;
-use F0ska\AutoGridTestBundle\Entity\CustomActionExample;
-use F0ska\AutoGridTestBundle\Entity\CustomFormExample;
+use F0ska\AutoGridTestBundle\Entity\Announcement;
+use F0ska\AutoGridTestBundle\Entity\BlogArticle;
+use F0ska\AutoGridTestBundle\Entity\CorporateClient;
+use F0ska\AutoGridTestBundle\Entity\Employee;
+use F0ska\AutoGridTestBundle\Entity\SalesOrder;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\TestWith;
 use ReflectionClass;
@@ -84,27 +86,28 @@ class RenderingTest extends KernelTestCase
         ));
 
         $entityManager = self::getContainer()->get('doctrine')->getManager();
-        $article = $entityManager->getRepository(AdvancedArticleExample::class)->findOneBy([]);
+        $employee = $entityManager->getRepository(Employee::class)->findOneBy([]);
         $types = (new ArrayObjectTypesExample())
             ->setSimpleArray(['one'])
             ->setJsonType(['one'])
             ->setBinaryType('one')
             ->setBlobType('one');
-        $form = (new CustomFormExample())->setTitle('Form')->setStatus(CustomFormExample::STATUS_NEW);
-        array_map($entityManager->persist(...), [$types, $form]);
+        $entityManager->persist($types);
         $entityManager->flush();
         $pages = [
-            [CustomActionExample::class, 'grid', []],
-            [CustomFormExample::class, 'grid', []],
+            [SalesOrder::class, 'grid', []],
+            [CorporateClient::class, 'grid', []],
+            [BlogArticle::class, 'grid', []],
             [ArrayObjectTypesExample::class, 'view', ['id' => $types->getId()]],
-            [AdvancedArticleExample::class, 'view', ['id' => $article->getId()]],
-            [AdvancedArticleExample::class, 'edit', ['id' => $article->getId()]],
-            [AdvancedArticleExample::class, 'view', ['id' => 0]],
+            [Employee::class, 'view', ['id' => $employee->getId()]],
+            [Employee::class, 'edit', ['id' => $employee->getId()]],
+            [Employee::class, 'view', ['id' => 0]],
         ];
         foreach ($pages as [$class, $action, $parameters]) {
             $this->startRequest();
-            self::getContainer()->get(RequestStack::class)->getCurrentRequest()
-                ?->attributes->set('_autogrid_theme', $routeTheme);
+            $attributes = $this->requestStack()->getCurrentRequest()?->attributes;
+            $attributes?->set('_autogrid_theme', $routeTheme);
+            $attributes?->set('viewer', 'hr');
             $this->renderGrid($this->createGrid(
                 $class,
                 'items',
@@ -201,12 +204,15 @@ class RenderingTest extends KernelTestCase
 
     public function testRangeFilterHasTwoInputs(): void
     {
-        $this->customize(static fn(GridContext $grid): GridContext => $grid->withDefinition(routes: []));
+        $this->customize(static fn(GridContext $grid): GridContext => $grid->withDefinition(
+            routes: [],
+            advancedFilter: new AdvancedFilter()
+        ));
         $this->startRequest();
-        $page = $this->renderGrid($this->createGrid(CustomActionExample::class, 'items'));
+        $page = $this->renderGrid($this->createGrid(SalesOrder::class, 'items'));
 
-        foreach (['form[name="filter-id-items"]', 'form[name="filter-items"]'] as $form) {
-            $this->assertCount(2, $page->filter($form)->filter('input[name*="[id]"]'), $form);
+        foreach (['form[name="filter-total-items"]', 'form[name="filter-items"]'] as $form) {
+            $this->assertCount(2, $page->filter($form)->filter('input[name*="[total]"]'), $form);
         }
     }
 
@@ -254,7 +260,7 @@ class RenderingTest extends KernelTestCase
         $this->expectOutputString('');
         $html = self::getContainer()->get('twig')
             ->createTemplate('[{{ ag_render(grid) }}]')
-            ->render(['grid' => $this->createGrid(BasicExample::class, 'items')]);
+            ->render(['grid' => $this->createGrid(Announcement::class, 'items')]);
 
         $this->assertMatchesRegularExpression('~^\[<div id=".*</div>\s*]$~s', $html);
     }
@@ -266,7 +272,7 @@ class RenderingTest extends KernelTestCase
     {
         $this->startRequest(['agId' => 'items', 'agAction' => $action, 'agParams' => $parameters]);
 
-        return $this->renderGrid($this->createGrid(BasicExample::class, 'items'));
+        return $this->renderGrid($this->createGrid(Announcement::class, 'items'));
     }
 
     /**
@@ -291,9 +297,9 @@ class RenderingTest extends KernelTestCase
         return $names;
     }
 
-    private function createRecord(): BasicExample
+    private function createRecord(): Announcement
     {
-        $record = (new BasicExample())
+        $record = (new Announcement())
             ->setName('Record ' . bin2hex(random_bytes(6)))
             ->setEnabled(true)
             ->setPublishAt(new DateTimeImmutable('2026-01-01'));

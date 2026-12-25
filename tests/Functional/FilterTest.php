@@ -12,8 +12,8 @@ declare(strict_types=1);
 
 namespace F0ska\AutoGridTestBundle\Tests\Functional;
 
-use F0ska\AutoGridTestBundle\Entity\BasicExample;
-use F0ska\AutoGridTestBundle\Entity\CorporateClientExample;
+use F0ska\AutoGridTestBundle\Entity\Announcement;
+use F0ska\AutoGridTestBundle\Entity\CorporateClient;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 
 class FilterTest extends WebTestCase
@@ -26,7 +26,7 @@ class FilterTest extends WebTestCase
 
         // 1. Get a name to search for from the database
         $entityManager = self::getContainer()->get('doctrine')->getManager();
-        $entity = $entityManager->getRepository(BasicExample::class)->findOneBy([]);
+        $entity = $entityManager->getRepository(Announcement::class)->findOneBy([]);
         $this->assertNotNull($entity, 'No entities found in database. Did you load fixtures?');
         $searchName = $entity->getName();
 
@@ -79,7 +79,7 @@ class FilterTest extends WebTestCase
         $client = static::createClient();
 
         $entityManager = self::getContainer()->get('doctrine')->getManager();
-        $entity = $entityManager->getRepository(BasicExample::class)->findOneBy([]);
+        $entity = $entityManager->getRepository(Announcement::class)->findOneBy([]);
         $searchId = $entity->getId();
 
         $crawler = $client->request('GET', '/auto-grid/');
@@ -133,7 +133,7 @@ class FilterTest extends WebTestCase
         $client = static::createClient();
         $entityManager = self::getContainer()->get('doctrine')->getManager();
         $needle = 'stage3b-' . uniqid() . '@example.test';
-        $entity = (new CorporateClientExample())
+        $entity = (new CorporateClient())
             ->setName('Stage 3B Additional Field')
             ->setContactEmail($needle)
             ->setRevenue('100.00')
@@ -143,7 +143,7 @@ class FilterTest extends WebTestCase
         $entityManager->persist($entity);
         $entityManager->flush();
 
-        $crawler = $client->request('GET', '/auto-grid/corporate');
+        $crawler = $client->request('GET', '/auto-grid/clients');
         $this->assertResponseIsSuccessful();
         $this->assertSame(0, $crawler->filter('form[name^="filter-contactEmail-"]')->count());
 
@@ -162,7 +162,7 @@ class FilterTest extends WebTestCase
         $client = static::createClient();
         $entityManager = self::getContainer()->get('doctrine')->getManager();
         $needle = 'stage3b-and-' . uniqid() . '@example.test';
-        $entity = (new CorporateClientExample())
+        $entity = (new CorporateClient())
             ->setName('Stage 3B Combined Filter')
             ->setContactEmail($needle)
             ->setRevenue('100.00')
@@ -172,13 +172,13 @@ class FilterTest extends WebTestCase
         $entityManager->persist($entity);
         $entityManager->flush();
 
-        $crawler = $client->request('GET', '/auto-grid/corporate');
+        $crawler = $client->request('GET', '/auto-grid/clients');
         $agId = $this->getAgIdFromFilterForm($crawler->filter('form[name^="filter-name-"]')->attr('action'));
 
         $client->request(
             'GET',
             sprintf(
-                '/auto-grid/corporate?agId=%s&agAction=grid&agParams[filter][name]=%s&agParams[filter][status]=inactive',
+                '/auto-grid/clients?agId=%s&agAction=grid&agParams[filter][name]=%s&agParams[filter][status]=inactive',
                 $agId,
                 urlencode($needle)
             )
@@ -189,7 +189,7 @@ class FilterTest extends WebTestCase
         $client->request(
             'GET',
             sprintf(
-                '/auto-grid/corporate?agId=%s&agAction=grid&agParams[filter][name]=%s&agParams[filter][status]=active',
+                '/auto-grid/clients?agId=%s&agAction=grid&agParams[filter][name]=%s&agParams[filter][status]=active',
                 $agId,
                 urlencode($needle)
             )

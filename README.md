@@ -25,17 +25,66 @@ To run the demo application or execute the test suite, follow these steps:
         resource: '@F0skaAutoGridTestBundle/config/routes.yaml'
     ```
 
-4.  **Access Demos**:
-    Open `/auto-grid` in your browser. This is the main demo entry page for the default Bootstrap 5 template, with navigation to the other examples and a template switcher.
+4.  **Check the Frontend**:
+    The demo needs [AssetMapper](https://symfony.com/doc/current/frontend/asset_mapper.html) with an `app` entry that starts Stimulus. The Symfony Flex recipes of `symfony/asset-mapper` and `symfony/stimulus-bundle` set it up. See [Setup without Symfony Flex](#setup-without-symfony-flex) if your application does not use Flex.
 
-5.  **Run Tests**:
+5.  **Access Demos**:
+    Open `/auto-grid` in your browser. The first page shows announcements, and the navigation leads to the other examples.
+
+6.  **Run Tests**:
     ```shell
     composer test
     ```
 
 ---
 
+## Setup without Symfony Flex
+
+The Photo contest page uploads and crops pictures with two Symfony UX packages. Add their entries by hand:
+
+1.  `config/bundles.php`:
+    ```php
+    Symfony\UX\Cropperjs\CropperjsBundle::class => ['all' => true],
+    Symfony\UX\Dropzone\DropzoneBundle::class => ['all' => true],
+    ```
+
+2.  `assets/controllers.json`:
+    ```json
+    {
+        "controllers": {
+            "@symfony/ux-cropperjs": {
+                "cropper": {
+                    "enabled": true,
+                    "fetch": "eager",
+                    "autoimport": {
+                        "cropperjs/dist/cropper.min.css": true,
+                        "@symfony/ux-cropperjs/dist/style.min.css": true
+                    }
+                }
+            },
+            "@symfony/ux-dropzone": {
+                "dropzone": {
+                    "enabled": true,
+                    "fetch": "eager",
+                    "autoimport": {
+                        "@symfony/ux-dropzone/dist/style.min.css": true
+                    }
+                }
+            }
+        }
+    }
+    ```
+
+3.  `importmap.php`:
+    ```shell
+    php bin/console importmap:require cropperjs@1.7.0 cropperjs/dist/cropper.min.css@1.7.0
+    ```
+
+---
+
 ## Important Notes
+
+*   **PHP Extensions**: The Photo contest page and its fixtures need `gd` with JPEG and WebP support, and `exif`.
 
 *   **Environment Agnostic**: This bundle is designed to work in any standard Symfony environment (`dev`, `test`, etc.). 
 *   **Functional Testing**: The test suite uses `WebTestCase`. Ensure your test environment is correctly configured with a database (e.g., in `phpunit.xml` or `.env.test`) to allow these tests to run successfully.

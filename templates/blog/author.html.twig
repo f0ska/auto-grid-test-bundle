@@ -1,0 +1,62 @@
+{% extends '@F0skaAutoGridTest/base.html.twig' %}
+{% import '@F0skaAutoGridTest/components/theme_switcher.html.twig' as agt %}
+
+{% block title %}{{ author.name }} - AutoGrid{% endblock %}
+
+{% block content %}
+    {{ agt.infoBlock('Profile of one author, whose articles and comments are grids inside tabs.', [
+        'The view button of the authors grid leads here with <code>#[ActionRoute]</code>',
+        'The profile is a grid that opens on one record with <code>initialAction</code>',
+        '<strong>Embedded mode</strong>: the page has its own title, tabs and buttons',
+        'The articles and comments belong to the author with <code>context</code>, also new ones',
+        'The save button of the page submits the form of the grid'
+    ]) }}
+
+    {% set routes = {
+        profile: 'auto_grid_test_blog_author',
+        articles: 'auto_grid_test_blog_author_articles',
+        comments: 'auto_grid_test_blog_author_comments'
+    } %}
+    {% set routeParams = { id: author.id, _theme: agt_current_theme() } %}
+    {% set context = grid.context.grid %}
+    {% set isForm = context.action in ['create', 'edit'] %}
+
+    <section class="rounded-4 border bg-white shadow-sm">
+        <div class="p-4 pb-0">
+            <div class="d-flex flex-wrap align-items-center justify-content-between gap-3">
+                <div>
+                    <h1 class="h3 mb-1">{{ author.name }}</h1>
+                    <div class="text-muted">{{ author.email }}</div>
+                </div>
+                <div class="d-flex flex-wrap gap-2">
+                    {% if context.action == 'grid' or tab == 'profile' %}
+                        <a class="btn btn-sm btn-outline-secondary"
+                           href="{{ path('auto_grid_test_blog', { _theme: agt_current_theme() }) }}">Back to the blog</a>
+                    {% else %}
+                        <a class="btn btn-sm btn-outline-secondary"
+                           href="{{ path(routes[tab], routeParams) }}">Back to {{ tab }}</a>
+                    {% endif %}
+                    {% if isForm %}
+                        <button class="btn btn-sm btn-primary" type="submit"
+                                form="form-{{ context.id }}">Save</button>
+                    {% elseif tab == 'profile' %}
+                        <a class="btn btn-sm btn-primary"
+                           href="{{ ag_url(context, 'edit') }}">Edit profile</a>
+                    {% elseif context.action == 'grid' %}
+                        <a class="btn btn-sm btn-primary"
+                           href="{{ ag_url(context, 'create') }}">New {{ tab|slice(0, -1) }}</a>
+                    {% endif %}
+                </div>
+            </div>
+            <nav class="nav nav-tabs mt-4 mb-0" aria-label="Profile sections">
+                {% for name, route in routes %}
+                    <a class="nav-link {{ tab == name ? 'active' }}"
+                       href="{{ path(route, routeParams) }}">{{ name|capitalize }}</a>
+                {% endfor %}
+            </nav>
+        </div>
+        <div class="p-4">
+            {{ ag_render(grid) }}
+        </div>
+    </section>
+{% endblock %}

@@ -26,6 +26,25 @@ class SmokeTest extends WebTestCase
         $this->assertResponseIsSuccessful(sprintf('URL "%s" failed to load.', $url));
     }
 
+    public function testNavigationDoesNotCarryParametersOfPresentPage(): void
+    {
+        $crawler = static::createClient()->request('GET', '/auto-grid/stock/lviv/counting');
+
+        $this->assertSame(
+            [
+                '/auto-grid/',
+                '/auto-grid/field-types',
+                '/auto-grid/blog',
+                '/auto-grid/employees',
+                '/auto-grid/clients',
+                '/auto-grid/orders',
+                '/auto-grid/photo-contest',
+                '/auto-grid/stock',
+            ],
+            $crawler->filter('.navbar-nav a')->extract(['href'])
+        );
+    }
+
     public static function demoRoutesProvider(): array
     {
         $themes = [
@@ -34,13 +53,16 @@ class SmokeTest extends WebTestCase
 
         $pages = [
             '/',
-            '/types',
-            '/relations',
-            '/advanced',
-            '/custom-action',
-            '/custom-form',
-            '/corporate',
-            '/customization-service',
+            '/field-types',
+            '/blog',
+            '/employees',
+            '/employees/hr',
+            '/clients',
+            '/orders',
+            '/orders/picking-list',
+            '/photo-contest',
+            '/photo-contest/submission',
+            '/stock',
         ];
 
         $routes = [];

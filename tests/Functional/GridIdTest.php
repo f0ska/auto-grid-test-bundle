@@ -13,8 +13,8 @@ declare(strict_types=1);
 namespace F0ska\AutoGridTestBundle\Tests\Functional;
 
 use F0ska\AutoGridBundle\Attribute\Permission;
-use F0ska\AutoGridTestBundle\Entity\BasicExample;
-use F0ska\AutoGridTestBundle\Entity\BlogArticleTagExample;
+use F0ska\AutoGridTestBundle\Entity\Announcement;
+use F0ska\AutoGridTestBundle\Entity\BlogTag;
 use F0ska\AutoGridTestBundle\Entity\CategoryExample;
 use InvalidArgumentException;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -28,7 +28,7 @@ class GridIdTest extends KernelTestCase
     {
         $this->startRequest();
 
-        $this->assertSame('User_List', $this->createGrid(BasicExample::class, 'User_List')->getId());
+        $this->assertSame('User_List', $this->createGrid(Announcement::class, 'User_List')->getId());
     }
 
     #[DataProvider('invalidGridIdProvider')]
@@ -38,7 +38,7 @@ class GridIdTest extends KernelTestCase
 
         $this->expectException(InvalidArgumentException::class);
         $this->expectExceptionMessage(sprintf('"%s"', $gridId));
-        $this->createGrid(BasicExample::class, $gridId);
+        $this->createGrid(Announcement::class, $gridId);
     }
 
     #[DataProvider('invalidGridIdProvider')]
@@ -78,7 +78,7 @@ class GridIdTest extends KernelTestCase
     private function createAndDescribeGrids(): array
     {
         $grids = [];
-        foreach ([BasicExample::class, BlogArticleTagExample::class, BasicExample::class] as $entityClass) {
+        foreach ([Announcement::class, BlogTag::class, Announcement::class] as $entityClass) {
             $grid = $this->createGrid($entityClass);
             $grids[] = [
                 'id' => $grid->getId(),

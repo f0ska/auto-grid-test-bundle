@@ -14,10 +14,10 @@ namespace F0ska\AutoGridTestBundle\Entity;
 
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
+use F0ska\AutoGridBundle\Attribute\EntityField\Filterable;
 use F0ska\AutoGridBundle\Attribute\Permission;
-use F0ska\AutoGridTestBundle\Repository\DateTimeTypesExampleRepository;
 
-#[ORM\Entity(repositoryClass: DateTimeTypesExampleRepository::class)]
+#[ORM\Entity]
 class DateTimeTypesExample
 {
     #[ORM\Id]
@@ -27,6 +27,7 @@ class DateTimeTypesExample
     private ?int $id = null; // @phpstan-ignore property.unusedType
 
     #[ORM\Column]
+    #[Filterable]
     private ?\DateTime $datetimeType = null;
 
     #[ORM\Column]
@@ -34,6 +35,7 @@ class DateTimeTypesExample
     private ?\DateTimeImmutable $datetimeImmutableType = null;
 
     #[ORM\Column(type: Types::DATETIMETZ_MUTABLE)]
+    #[Filterable]
     private ?\DateTime $datetimetzType = null;
 
     #[ORM\Column(type: Types::DATETIMETZ_IMMUTABLE)]
@@ -41,6 +43,7 @@ class DateTimeTypesExample
     private ?\DateTimeImmutable $datetimetzImmutableType = null;
 
     #[ORM\Column(type: Types::DATE_MUTABLE)]
+    #[Filterable]
     private ?\DateTime $dateType = null;
 
     #[ORM\Column(type: Types::DATE_IMMUTABLE)]
@@ -48,6 +51,7 @@ class DateTimeTypesExample
     private ?\DateTimeImmutable $dateImmutableType = null;
 
     #[ORM\Column(type: Types::TIME_MUTABLE)]
+    #[Filterable]
     private ?\DateTime $timeType = null;
 
     #[ORM\Column(type: Types::TIME_IMMUTABLE)]
