@@ -1,0 +1,5 @@
+{% extends ag_template('action.form') %}
+
+{% block autogrid_form_header_title %}
+    <span class="{{ agt_theme_config().classes.form_title }}">Ship the order {{ entity.number }}</span>
+{% endblock %}

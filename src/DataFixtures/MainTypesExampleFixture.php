@@ -16,26 +16,25 @@ use Doctrine\Bundle\FixturesBundle\Fixture;
 use Doctrine\Persistence\ObjectManager;
 use F0ska\AutoGridTestBundle\Entity\MainTypesExample;
 use Faker\Factory;
-use Faker\ORM\Doctrine\Populator;
 
-class MainTypesExampleFixture extends Fixture
+final class MainTypesExampleFixture extends Fixture
 {
     public function load(ObjectManager $manager): void
     {
-        $generator = Factory::create();
-        $populator = new Populator($generator, $manager); // @phpstan-ignore argument.type
-        $populator->addEntity(
-            MainTypesExample::class,
-            100,
-            [
-                'asciiStringType' => function () use ($generator) {
-                    return $generator->asciify();
-                },
-                'smallintType' => function () use ($generator) {
-                    return $generator->randomNumber(4);
-                },
-            ]
-        );
-        $populator->execute();
+        $faker = Factory::create();
+        for ($i = 0; $i < 60; $i++) {
+            $manager->persist(
+                (new MainTypesExample())
+                    ->setStringType($faker->city())
+                    ->setAsciiStringType($faker->postcode())
+                    ->setTextType($faker->realText(120))
+                    ->setBooleanType($faker->boolean())
+                    ->setIntegerType($faker->numberBetween(1_000, 9_000_000))
+                    ->setSmallintType($faker->numberBetween(1, 32_000))
+                    ->setBigintType((string) $faker->numberBetween(3_000_000_000, 9_000_000_000_000))
+                    ->setFloatType($faker->randomFloat(3, 0, 100))
+            );
+        }
+        $manager->flush();
     }
 }

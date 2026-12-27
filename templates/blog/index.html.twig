@@ -1,0 +1,21 @@
+{% extends '@F0skaAutoGridTest/base.html.twig' %}
+{% import '@F0skaAutoGridTest/components/theme_switcher.html.twig' as agt %}
+
+{% block title %}Blog - AutoGrid{% endblock %}
+
+{% block content %}
+    {{ agt.infoBlock('Articles of a blog and their authors. Every author has a profile page.', [
+        'Two grids on one page, each with its own filter, order and page',
+        'The author and the tags in cells, in the form and in the filter: <strong>to-one</strong> and <strong>to-many</strong> associations',
+        'The e-mail of the author with <code>#[AssociatedField]</code>',
+        'The numbers of comments and articles with <code>#[VirtualColumn(dql: ...)]</code>, also sortable',
+        'Default order: the newest articles first',
+        'Tags that filter the articles: links with <code>ag_url()</code> in the template of the field',
+        'Buttons that stay in view while a wide table scrolls: <code>#[HtmlClass]</code>'
+    ]) }}
+
+    <div class="autogrid-demo-stack">
+        <div class="autogrid-demo-item">{{ ag_render(articles) }}</div>
+        <div class="autogrid-demo-item">{{ ag_render(authors) }}</div>
+    </div>
+{% endblock %}

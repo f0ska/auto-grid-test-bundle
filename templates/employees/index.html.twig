@@ -1,0 +1,27 @@
+{% extends '@F0skaAutoGridTest/base.html.twig' %}
+{% import '@F0skaAutoGridTest/components/theme_switcher.html.twig' as agt %}
+
+{% block title %}Employees - AutoGrid{% endblock %}
+
+{% block content %}
+    {{ agt.infoBlock('Staff directory with confidential data. Compare what an employee and an HR manager may see and do.', [
+        'Actions and fields are <strong>denied by default</strong>, and allowed one by one',
+        'Only the role of HR sees the salaries, changes data and adds employees: <code>#[Permission(role: ...)]</code>',
+        '<strong>Fieldsets</strong> on the page of an employee and in the form',
+        '<strong>Advanced filter</strong> in a modal window',
+        'The edit button is only on the page of the employee: <code>#[ActionButtonDisplay]</code>',
+        'Default order by department and then by name',
+        'Saving leads back to the list with <code>#[RedirectOnSubmit]</code>'
+    ]) }}
+
+    <ul class="{{ ui.pills_centered }}">
+        {% for value, label in { employee: 'As an employee', hr: 'As an HR manager' } %}
+            <li class="{{ ui.pill_item }}">
+                <a class="{{ viewer == value ? ui.pill_active : ui.pill }}"
+                   href="{{ agt_theme_url(null, null, { viewer: value }) }}">{{ label }}</a>
+            </li>
+        {% endfor %}
+    </ul>
+
+    {{ ag_render(grid) }}
+{% endblock %}

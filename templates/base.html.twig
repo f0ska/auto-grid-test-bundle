@@ -1,32 +1,26 @@
 {% import '@F0skaAutoGridTest/components/theme_switcher.html.twig' as agt %}
 
-{% set currentTheme = agt_current_theme() %}
 {% set themeConfig = agt_theme_config() %}
-{% set themeKeyMap = {
-    'auto-grid': 'bootstrap5',
-    'auto-grid-bootstrap4': 'bootstrap4',
-    'auto-grid-bulma': 'bulma',
-    'auto-grid-foundation': 'foundation',
-    'auto-grid-flowbite': 'flowbite'
-} %}
-{% set themeToolbarTemplate = '@F0skaAutoGridTest/components/toolbar/' ~ (themeKeyMap[currentTheme] ?? 'bootstrap5') ~ '.html.twig' %}
-{% set mainContentClass = themeKeyMap[currentTheme] == 'foundation' ? 'grid-container mt-5' : (themeKeyMap[currentTheme] == 'flowbite' ? 'max-w-screen-2xl mx-auto px-6 pt-8' : (themeKeyMap[currentTheme] == 'bootstrap4' ? 'container autogrid-bs4-demo-container mt-5' : (themeKeyMap[currentTheme] == 'bulma' ? 'container mt-5 pt-5' : 'container mt-5'))) %}
+{% set ui = themeConfig.classes %}
+{% set themeToolbarTemplate = '@F0skaAutoGridTest/components/toolbar/' ~ themeConfig.icon ~ '.html.twig' %}
 
 {% set navItems = [
-    { route: 'auto_grid_test_basic', label: 'Basic example' },
-    { route: 'auto_grid_test_types', label: 'Field types' },
-    { route: 'auto_grid_test_relations', label: 'Relations' },
-    { route: 'auto_grid_test_advanced', label: 'Advanced' },
-    { route: 'auto_grid_test_custom_action', label: 'Custom Actions' },
-    { route: 'auto_grid_test_custom_form', label: 'Custom Form' },
-    { route: 'auto_grid_test_corporate', label: 'Corporate dashboard' },
-    { route: 'auto_grid_test_customization_service', label: 'Customization Service' }
+    { route: 'auto_grid_test_announcements', label: 'Announcements' },
+    { route: 'auto_grid_test_field_types', label: 'Field types' },
+    { route: 'auto_grid_test_blog', label: 'Blog' },
+    { route: 'auto_grid_test_employees', label: 'Employees' },
+    { route: 'auto_grid_test_clients', label: 'Clients' },
+    { route: 'auto_grid_test_orders', label: 'Orders' },
+    { route: 'auto_grid_test_photo_contest', label: 'Photo contest' },
+    { route: 'auto_grid_test_stock', label: 'Stock' }
 ] %}
 
 <!DOCTYPE html>
 <html>
 <head>
     <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    {% block turbo_cache_control %}{% endblock %}
     <title>{% block title %}AutoGrid Demo - {{ themeConfig.label }}{% endblock %}</title>
     <link rel="icon"
           href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 128 128%22><text y=%221.2em%22 font-size=%2296%22>⚫️</text><text y=%221.3em%22 x=%220.2em%22 font-size=%2276%22 fill=%22%23fff%22>sf</text></svg>">
@@ -108,26 +102,52 @@
             height: 20px;
         }
 
-        .autogrid-info-block {
-            position: relative;
+        .autogrid-info-block code {
+            white-space: nowrap;
         }
 
         .autogrid-demo-stack > .autogrid-demo-item + .autogrid-demo-item {
             margin-top: 3rem;
         }
 
-        @media (max-width: 768px) {
+        /* Turbo interrupts the smooth scrolling of Bootstrap when a link leads to a grid. */
+        :root {
+            scroll-behavior: auto;
+        }
+
+        /* Keeps the title of a grid visible below the fixed navigation bar when a link leads to the grid. */
+        .autogrid {
+            scroll-margin-top: 4.5rem;
+        }
+
+        /* Narrower pages leave no free margin beside the content. */
+        @media (max-width: 1340px) {
             .autogrid-theme-switcher {
-                position: static;
-                transform: none;
+                left: 50%;
+                top: auto;
+                bottom: 1rem;
+                transform: translateX(-50%);
+                border-radius: 10px;
+                box-shadow: 0 2px 14px rgba(0,0,0,0.25);
+                padding: 4px;
+            }
+
+            /* Above the toolbar of Symfony, which has two rows on a phone. */
+            body:has(.sf-toolbarreset) .autogrid-theme-switcher {
+                bottom: 5.5rem;
+            }
+
+            .autogrid-theme-switcher-inner {
                 flex-direction: row;
-                justify-content: center;
-                border-radius: 0;
-                margin-bottom: 1rem;
             }
 
             .autogrid-theme-btn .autogrid-theme-label {
                 display: none;
+            }
+
+            /* The end of the page can be scrolled above the switcher. */
+            #main-content-wrapper {
+                padding-bottom: 7rem;
             }
         }
     </style>
@@ -143,17 +163,23 @@
 
     {% endblock %}
 </head>
-<body class="pt-5">
+<body class="{{ ui.body }}">
 {{ agt.themeSwitcher() }}
 {% include themeToolbarTemplate with { navItems: navItems } %}
-<div id="main-content-wrapper" class="{{ mainContentClass|default('container mt-5') }}">
-    {% for type, messages in app.flashes(['success', 'info', 'warning', 'danger', 'primary', 'secondary']) %}
-        {% for message in messages %}
-            <div class="alert alert-{{ type }}">
-                {{ message }}
-            </div>
+<div id="main-content-wrapper" class="{{ ui.page }}">
+    {# Stays in view when a link to a grid scrolls the page. #}
+    <div class="{{ ui.messages }}" style="top: 4rem">
+        {% for type, messages in app.flashes(['success', 'danger']) %}
+            {% for message in messages %}
+                <div class="{{ ui.message[type] }}" role="status">
+                    <div class="{{ ui.message_row }}">
+                        <div class="{{ ui.message_text }}">{{ message }}</div>
+                        <button type="button" class="{{ ui.message_close }}" onclick="this.closest('[role=status]').remove()" aria-label="Close"></button>
+                    </div>
+                </div>
+            {% endfor %}
         {% endfor %}
-    {% endfor %}
+    </div>
     {% block content %}{% endblock %}
 </div>
 </body>

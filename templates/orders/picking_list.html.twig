@@ -1,0 +1,28 @@
+{% extends '@F0skaAutoGridTest/base.html.twig' %}
+
+{% block title %}Picking list - AutoGrid{% endblock %}
+
+{% block content %}
+    <a class="{{ ui.button_back }}" href="{{ agt_theme_url(null, 'auto_grid_test_orders') }}">Back to the orders</a>
+    <h1 class="{{ ui.document_title }}">Picking list</h1>
+    <div class="{{ ui.table_wrapper }}">
+        <table class="{{ ui.table }}">
+            <thead class="{{ ui.table_head }}">
+            <tr>
+                <th>Order</th>
+                <th>Client</th>
+                <th>Contents</th>
+            </tr>
+            </thead>
+            <tbody>
+            {% for order in orders %}
+                <tr class="{{ ui.table_row }}">
+                    <td class="{{ ui.table_cell_nowrap }}">{{ order.number }}</td>
+                    <td class="{{ ui.table_cell }}">{{ order.client.name }}</td>
+                    <td class="{{ ui.table_cell }}">{{ order.contents|nl2br }}</td>
+                </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+{% endblock %}

@@ -12,7 +12,7 @@ declare(strict_types=1);
 
 namespace F0ska\AutoGridTestBundle\Tests\Functional;
 
-use F0ska\AutoGridTestBundle\Entity\BasicExample;
+use F0ska\AutoGridTestBundle\Entity\Announcement;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 
 class CrudTest extends WebTestCase
@@ -20,13 +20,26 @@ class CrudTest extends WebTestCase
     public function testFullCrudCycle(): void
     {
         $client = static::createClient();
-        $crawler = $client->request('GET', '/auto-grid/');
+        $crawler = $client->request('GET', '/auto-grid-bootstrap/');
         $this->assertResponseIsSuccessful();
 
         // 1. CREATE
         $createUrl = $crawler->filter('a[href*="agAction=create"]')->first()->attr('href');
         $crawler = $client->request('GET', $createUrl);
         $this->assertResponseIsSuccessful();
+
+        // The setter of the date refuses null.
+        $form = $crawler->filter('form')->form();
+        $crawler = $client->submit($form, [
+            $form->getName() . '[name]' => 'CRUD Test Item',
+            $form->getName() . '[enabled]' => '1',
+            $form->getName() . '[publishAt]' => '',
+        ]);
+        $this->assertResponseIsSuccessful();
+        $this->assertSame(
+            ['This value should not be blank.'],
+            $crawler->filter('.invalid-feedback')->extract(['_text'])
+        );
 
         $form = $crawler->filter('form')->form();
         $client->submit($form, [
@@ -40,13 +53,13 @@ class CrudTest extends WebTestCase
 
         // Verify in DB
         $entityManager = self::getContainer()->get('doctrine')->getManager();
-        $entity = $entityManager->getRepository(BasicExample::class)->findOneBy(['name' => 'CRUD Test Item']);
+        $entity = $entityManager->getRepository(Announcement::class)->findOneBy(['name' => 'CRUD Test Item']);
         $this->assertNotNull($entity, 'Entity was not found in DB after creation.');
         $entityId = $entity->getId();
 
         // 2. FILTER & VIEW
         // Since there are 10k rows, we must filter to find our item
-        $crawler = $client->request('GET', '/auto-grid/');
+        $crawler = $client->request('GET', '/auto-grid-bootstrap/');
         $filterForm = $crawler->filter('form[name^="filter-id-"]')->form();
         $client->submit($filterForm, [$filterForm->getName() . '[id]' => $entityId]);
         $client->followRedirect();
@@ -66,6 +79,17 @@ class CrudTest extends WebTestCase
         $this->assertResponseIsSuccessful();
 
         $form = $crawler->filter('form')->form();
+        $crawler = $client->submit($form, [$form->getName() . '[name]' => '   ']);
+        $this->assertResponseIsSuccessful();
+        $this->assertSame(
+            ['This value should not be blank.'],
+            $crawler->filter('.invalid-feedback')->extract(['_text'])
+        );
+        $entityManager->clear();
+        $entity = $entityManager->getRepository(Announcement::class)->find($entityId);
+        $this->assertSame('CRUD Test Item', $entity->getName());
+
+        $form = $crawler->filter('form')->form();
         $client->submit($form, [
             $form->getName() . '[name]' => 'CRUD Test Item UPDATED',
         ]);
@@ -74,26 +98,26 @@ class CrudTest extends WebTestCase
         $this->assertResponseIsSuccessful();
 
         $entityManager->clear();
-        $entity = $entityManager->getRepository(BasicExample::class)->find($entityId);
+        $entity = $entityManager->getRepository(Announcement::class)->find($entityId);
         $this->assertEquals('CRUD Test Item UPDATED', $entity->getName());
 
         // 4. DELETE
         // Filter again for the updated name
-        $crawler = $client->request('GET', '/auto-grid/');
+        $crawler = $client->request('GET', '/auto-grid-bootstrap/');
         $filterForm = $crawler->filter('form[name^="filter-id-"]')->form();
         $client->submit($filterForm, [$filterForm->getName() . '[id]' => $entityId]);
         $client->followRedirect();
         $crawler = $client->getCrawler();
 
         $row = $crawler->filter('tr:contains("CRUD Test Item UPDATED")');
-        $client->request('GET', sprintf('/auto-grid/?agId=basic-example&agAction=delete&agParams[id]=%d', $entityId));
+        $client->request('GET', sprintf('/auto-grid-bootstrap/?agId=announcement&agAction=delete&agParams[id]=%d', $entityId));
         $this->assertResponseIsSuccessful();
 
         $entityManager->clear();
-        $entity = $entityManager->getRepository(BasicExample::class)->find($entityId);
+        $entity = $entityManager->getRepository(Announcement::class)->find($entityId);
         $this->assertNotNull($entity, 'Entity should not be deleted by a GET delete request.');
 
-        $crawler = $client->request('GET', '/auto-grid/');
+        $crawler = $client->request('GET', '/auto-grid-bootstrap/');
         $filterForm = $crawler->filter('form[name^="filter-id-"]')->form();
         $client->submit($filterForm, [$filterForm->getName() . '[id]' => $entityId]);
         $client->followRedirect();
@@ -114,10 +138,10 @@ class CrudTest extends WebTestCase
         $this->assertResponseIsSuccessful();
 
         $entityManager->clear();
-        $entity = $entityManager->getRepository(BasicExample::class)->find($entityId);
+        $entity = $entityManager->getRepository(Announcement::class)->find($entityId);
         $this->assertNotNull($entity, 'Entity should not be deleted when CSRF token is invalid.');
 
-        $crawler = $client->request('GET', '/auto-grid/');
+        $crawler = $client->request('GET', '/auto-grid-bootstrap/');
         $filterForm = $crawler->filter('form[name^="filter-id-"]')->form();
         $client->submit($filterForm, [$filterForm->getName() . '[id]' => $entityId]);
         $client->followRedirect();
@@ -140,7 +164,7 @@ class CrudTest extends WebTestCase
         $this->assertResponseIsSuccessful();
 
         $entityManager->clear();
-        $entity = $entityManager->getRepository(BasicExample::class)->find($entityId);
+        $entity = $entityManager->getRepository(Announcement::class)->find($entityId);
         $this->assertNull($entity);
     }
 }

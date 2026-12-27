@@ -1,0 +1,21 @@
+{% extends '@F0skaAutoGridTest/photo_contest/layout.html.twig' %}
+{% import '@F0skaAutoGridTest/components/theme_switcher.html.twig' as agt %}
+
+{% block title %}Photo contest - AutoGrid{% endblock %}
+
+{% block content %}
+    {{ agt.infoBlock('Moderation queue of a photo contest. It opens on the photos that wait for a decision.', [
+        'The page opens with a filter: <code>initialParameters</code>',
+        'Own form types for sending and for editing a photo: <code>#[ActionFormType]</code>',
+        'Choices of a field with <code>#[FormType]</code> and <code>#[FormOptions]</code>, which its filter uses too',
+        'Several categories in a <strong>JSON</strong> field',
+        '<code>EntityEvent</code> fills in the name that you used last time, <code>SaveEvent</code> notes the time of the moderation',
+        'Own <strong>search service</strong>: at least 3 letters, <code>not sunset</code> finds the photos without this word'
+    ]) }}
+
+    <p class="{{ ui.centered }}">
+        <a class="{{ ui.button_large_primary }}" href="{{ agt_theme_url(null, 'auto_grid_test_photo_contest_submission') }}">Send a photo</a>
+    </p>
+
+    {{ ag_render(grid) }}
+{% endblock %}

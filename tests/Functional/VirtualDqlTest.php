@@ -20,7 +20,7 @@ class VirtualDqlTest extends WebTestCase
     public function testVirtualDqlFieldsAreLoaded(): void
     {
         $client = static::createClient();
-        $crawler = $client->request('GET', '/auto-grid/relations');
+        $crawler = $client->request('GET', '/auto-grid-bootstrap/blog');
 
         $this->assertResponseIsSuccessful();
 
@@ -36,7 +36,7 @@ class VirtualDqlTest extends WebTestCase
     public function testVirtualDqlSorting(): void
     {
         $client = static::createClient();
-        $crawler = $client->request('GET', '/auto-grid/relations');
+        $crawler = $client->request('GET', '/auto-grid-bootstrap/blog');
         $this->assertResponseIsSuccessful();
 
         $sortCommentsAscLink = $crawler
@@ -53,42 +53,13 @@ class VirtualDqlTest extends WebTestCase
     public function testArticleGridColumnOrderPreservesAssociatedSubfieldPositions(): void
     {
         $client = static::createClient();
-        $crawler = $client->request('GET', '/auto-grid/relations');
+        $crawler = $client->request('GET', '/auto-grid-bootstrap/blog');
         $this->assertResponseIsSuccessful();
 
         $articlesTable = $this->findTableByHeader($crawler, 'Comments');
-        $headers = $this->extractHeaders($articlesTable);
-
-        $this->assertLessThan(
-            $this->findHeaderIndex($headers, 'comments'),
-            $this->findHeaderIndex($headers, 'title'),
-            'Comments should appear immediately after Title for a more natural scan order.'
-        );
-
-        $this->assertFalse(
-            $this->hasHeaderExactly($headers, 'author email'),
-            'Author Email should stay hidden in the articles grid because of grid-specific permissions.'
-        );
-
-        $this->assertFalse(
-            $this->hasHeaderExactly($headers, 'id'),
-            'ID should stay hidden in the articles grid.'
-        );
-
-        $this->assertFalse(
-            $this->hasHeaderExactly($headers, 'created at'),
-            'Created at should stay hidden in the articles grid.'
-        );
-
-        $this->assertFalse(
-            $this->hasHeaderExactly($headers, 'author posts'),
-            'Author Posts should stay hidden in the articles grid.'
-        );
-
-        $this->assertGreaterThan(
-            $this->findHeaderIndex($headers, 'author'),
-            $this->findHeaderIndex($headers, 'published'),
-            'Published should be placed after the content-related columns.'
+        $this->assertSame(
+            ['Title', 'Author', 'Author email', 'Tags', 'Comments', 'Published', 'Created at'],
+            $articlesTable->filter('thead th span[title]')->each(static fn(Crawler $label): string => $label->text())
         );
     }
 
@@ -149,14 +120,6 @@ class VirtualDqlTest extends WebTestCase
         }
 
         $this->fail(sprintf('Column "%s" not found.', $needle));
-    }
-
-    /**
-     * @param list<string> $headers
-     */
-    private function hasHeaderExactly(array $headers, string $needle): bool
-    {
-        return in_array(strtolower($needle), $headers, true);
     }
 
     /**

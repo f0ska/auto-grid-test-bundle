@@ -1,0 +1,7 @@
+{% set ui = agt_theme_config().classes %}
+{% for id in values %}
+    <a href="{{ ag_url(grid, 'grid', {filter: {tags: [id]}}) }}"
+       class="{{ ui.tag }}">{{ labels[loop.index0] }}</a>
+{% else %}
+    -
+{% endfor %}

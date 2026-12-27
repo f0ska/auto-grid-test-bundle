@@ -1,0 +1,15 @@
+{% extends '@F0skaAutoGridTest/base.html.twig' %}
+
+{% block title %}Packing slip {{ order.number }} - AutoGrid{% endblock %}
+
+{% block content %}
+    <a class="{{ ui.button_back }}" href="{{ agt_theme_url(null, 'auto_grid_test_orders') }}">Back to the orders</a>
+    <div class="{{ ui.document }}">
+        <h1 class="{{ ui.document_title }}">Packing slip {{ order.number }}</h1>
+        <p>
+            {{ order.client.name }}<br>
+            {{ order.client.contactEmail }}
+        </p>
+        <p class="{{ ui.document_text }}">{{ order.contents|nl2br }}</p>
+    </div>
+{% endblock %}

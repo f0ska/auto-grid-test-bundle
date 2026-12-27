@@ -1,0 +1,16 @@
+{% extends '@F0skaAutoGridTest/base.html.twig' %}
+{% import '@F0skaAutoGridTest/components/theme_switcher.html.twig' as agt %}
+
+{% block title %}Announcements - AutoGrid{% endblock %}
+
+{% block content %}
+    {{ agt.infoBlock('Announcements of a company. The entity has no attribute of AutoGrid.', [
+        'Columns, labels and forms come from the Doctrine mapping',
+        'Columns with a database index get a <strong>filter</strong> and <strong>sorting</strong>',
+        'Create, view, edit and delete work without configuration',
+        'Pages and page sizes for thousands of records',
+        'The filter, the order and the page stay when you come back from a record'
+    ]) }}
+
+    {{ ag_render(grid) }}
+{% endblock %}

@@ -1,0 +1,21 @@
+{% extends '@F0skaAutoGridTest/base.html.twig' %}
+{% import '@F0skaAutoGridTest/components/theme_switcher.html.twig' as agt %}
+
+{% block title %}Field types - AutoGrid{% endblock %}
+
+{% block content %}
+    {{ agt.infoBlock('How AutoGrid shows every supported Doctrine type in a cell, on a page, in a form and in a filter.', [
+        '<strong>Text and numbers</strong>: string, text, integer, smallint, bigint, float, decimal',
+        '<strong>Boolean</strong> and <strong>enum</strong> with a choice',
+        '<strong>Date and time</strong>: date, time, time zone, interval and the date points of Symfony',
+        '<strong>Range filter</strong> for dates',
+        '<strong>JSON</strong> and <strong>simple array</strong> as text, with an error for invalid JSON',
+        '<strong>GUID</strong> and <strong>binary</strong> data'
+    ]) }}
+
+    <div class="autogrid-demo-stack">
+        {% for grid in grids %}
+            <div class="autogrid-demo-item">{{ ag_render(grid) }}</div>
+        {% endfor %}
+    </div>
+{% endblock %}

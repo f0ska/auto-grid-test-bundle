@@ -3,4 +3,7 @@ controllers:
     type: attribute
     prefix: /{_theme}
     defaults:
-        _theme: auto-grid
+        _theme: auto-grid-bootstrap
+    requirements:
+        # The keys of the themes in Twig\Extension; another name is a page that does not exist.
+        _theme: auto-grid-bootstrap|auto-grid-tailwind

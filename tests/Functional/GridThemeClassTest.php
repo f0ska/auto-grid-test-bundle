@@ -12,8 +12,11 @@ declare(strict_types=1);
 
 namespace F0ska\AutoGridTestBundle\Tests\Functional;
 
-use F0ska\AutoGridBundle\Model\FieldParameter;
+use F0ska\AutoGridBundle\Attribute\EntityField\ColumnHtmlClass;
+use F0ska\AutoGridBundle\Definition\FieldDefinition;
+use F0ska\AutoGridBundle\Definition\FieldKind;
 use F0ska\AutoGridBundle\Twig\Extension as AutoGridExtension;
+use F0ska\AutoGridTestBundle\Entity\Announcement;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 
@@ -37,26 +40,9 @@ class GridThemeClassTest extends WebTestCase
     public static function gridTableClassProvider(): array
     {
         return [
-            'bootstrap 5' => ['/auto-grid/corporate', ['table', 'table-hover', 'table-striped', 'table-sm']],
-            'bootstrap 4' => ['/auto-grid-bootstrap4/corporate', ['table', 'table-hover', 'table-striped', 'table-sm']],
-            'bulma' => ['/auto-grid-bulma/corporate', ['table', 'is-fullwidth', 'is-hoverable', 'is-striped', 'is-narrow']],
-            'foundation' => ['/auto-grid-foundation/corporate', ['hover', 'table-sm']],
-            'flowbite' => ['/auto-grid-flowbite/corporate', ['w-full', 'text-sm', 'text-left', 'text-gray-500', 'table-sm', 'is-narrow']],
+            'bootstrap 5' => ['/auto-grid-bootstrap/clients', ['table', 'table-hover', 'table-striped', 'table-sm']],
+            'tailwind' => ['/auto-grid-tailwind/clients', ['w-full', 'table-sm']],
         ];
-    }
-
-    public function testFlowbiteGridRowsKeepFixedUxClasses(): void
-    {
-        $client = static::createClient();
-        $crawler = $client->request('GET', '/auto-grid-flowbite/corporate');
-
-        $this->assertResponseIsSuccessful();
-
-        $rowClass = $crawler->filter('table > tbody > tr')->first()->attr('class') ?? '';
-
-        $this->assertStringContainsString('odd:bg-white', $rowClass);
-        $this->assertStringContainsString('even:bg-gray-50', $rowClass);
-        $this->assertStringContainsString('hover:bg-gray-100', $rowClass);
     }
 
     public function testColumnHtmlClassHelperCanAppendOrOverrideThemeDefaults(): void
@@ -64,18 +50,18 @@ class GridThemeClassTest extends WebTestCase
         static::createClient();
 
         $extension = static::getContainer()->get(AutoGridExtension::class);
-        $field = new FieldParameter([
-            'attributes' => [
-                'column_html_class' => [
-                    'column' => 'w-25',
-                    'header' => 'text-end',
-                ],
-            ],
-        ]);
+        $field = new FieldDefinition(
+            entityClass: Announcement::class,
+            name: 'name',
+            kind: FieldKind::Virtual,
+            label: 'Name',
+            property: 'name',
+            htmlClasses: new ColumnHtmlClass('w-25', 'text-end')
+        );
 
         $this->assertSame('align-middle w-25 text-end', $extension->agColumnClass($field, 'header', 'align-middle'));
 
-        $field->attributes['column_html_class']['override'] = true;
+        $field = $field->with(htmlClasses: new ColumnHtmlClass('w-25', 'text-end', override: true));
 
         $this->assertSame('w-25 text-end', $extension->agColumnClass($field, 'header', 'align-middle'));
     }

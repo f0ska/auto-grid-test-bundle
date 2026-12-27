@@ -1,0 +1,38 @@
+{% extends '@F0skaAutoGridTest/base.html.twig' %}
+
+{# The cropper must not be started again on a page that Turbo restores from its cache. #}
+{% block turbo_cache_control %}<meta name="turbo-cache-control" content="no-cache">{% endblock %}
+
+{% block stylesheets %}
+    {{ parent() }}
+    {# The drop area and the cropper in the colours of the theme; "body" outweighs their own style sheets. #}
+    {% set colors = themeConfig.colors %}
+    <style>
+        body .dropzone-container {
+            background: {{ colors.surface }};
+            border-color: {{ colors.border }};
+            border-radius: {{ colors.radius }};
+        }
+
+        body .dropzone-container:hover, body .dropzone-container:focus-within {
+            border-color: {{ colors.accent }};
+        }
+
+        body .dropzone-placeholder {
+            color: {{ colors.muted }};
+        }
+
+        .cropperjs-image {
+            display: block;
+            max-height: 60vh;
+        }
+
+        body .cropper-view-box {
+            outline-color: {{ colors.accent }};
+        }
+
+        body .cropper-line, body .cropper-point {
+            background-color: {{ colors.accent }};
+        }
+    </style>
+{% endblock %}

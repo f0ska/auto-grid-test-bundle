@@ -12,9 +12,9 @@ declare(strict_types=1);
 
 namespace F0ska\AutoGridTestBundle\Tests\Functional;
 
-use F0ska\AutoGridTestBundle\Entity\BlogArticleCommentExample;
-use F0ska\AutoGridTestBundle\Entity\BlogArticleExample;
-use F0ska\AutoGridTestBundle\Entity\BlogUserExample;
+use F0ska\AutoGridTestBundle\Entity\BlogComment;
+use F0ska\AutoGridTestBundle\Entity\BlogArticle;
+use F0ska\AutoGridTestBundle\Entity\BlogAuthor;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 
 class EmbeddedModeTest extends WebTestCase
@@ -22,20 +22,20 @@ class EmbeddedModeTest extends WebTestCase
     public function testUserProfileUsesEmbeddedViewWithShellTabs(): void
     {
         $client = static::createClient();
-        $crawler = $client->request('GET', '/auto-grid/relations');
+        $crawler = $client->request('GET', '/auto-grid-bootstrap/blog');
         $this->assertResponseIsSuccessful();
-        $this->assertStringContainsString('Blog User Example', $crawler->filter('.autogrid-demo-item')->first()->text());
 
-        $profileUrl = $crawler->filter('a[href*="/relations/users/"][href*="/view"]')->first()->attr('href');
-        $this->assertStringContainsString('/relations/users/', $profileUrl);
+        $link = $crawler->filter('a[href*="/blog/authors/"]')->first();
+        $name = $link->closest('tr')->filter('td')->first()->text();
+        $profileUrl = $link->attr('href');
+        $this->assertStringContainsString('/blog/authors/', $profileUrl);
 
         $crawler = $client->request('GET', $profileUrl);
         $this->assertResponseIsSuccessful();
-        $this->assertSelectorTextContains('h1', 'User profile:');
-        $this->assertSelectorTextContains('.autogrid-info-block', 'Embedded tabbed profile:');
-        $this->assertSelectorTextContains('nav[aria-label="User profile sections"]', 'Profile');
-        $this->assertSelectorTextContains('nav[aria-label="User profile sections"]', 'Articles');
-        $this->assertSelectorTextContains('nav[aria-label="User profile sections"]', 'Comments');
+        $this->assertSelectorTextSame('h1', $name);
+        $this->assertSelectorTextContains('nav[aria-label="Profile sections"]', 'Profile');
+        $this->assertSelectorTextContains('nav[aria-label="Profile sections"]', 'Articles');
+        $this->assertSelectorTextContains('nav[aria-label="Profile sections"]', 'Comments');
 
         $this->assertSame(0, $crawler->filter('.autogrid a[href*="agAction=create"]')->count());
         $this->assertSame(0, $crawler->filter('.autogrid a[href="#autogrid"]')->count());
@@ -45,12 +45,10 @@ class EmbeddedModeTest extends WebTestCase
     {
         $client = static::createClient();
         $entityManager = self::getContainer()->get('doctrine')->getManager();
-        $user = (new BlogUserExample())
+        $user = (new BlogAuthor())
             ->setEmail('embedded-row-actions-' . bin2hex(random_bytes(4)) . '@example.test')
-            ->setUsername('embedded-row-actions-' . bin2hex(random_bytes(4)))
-            ->setLastIp('127.0.0.1')
-            ->setBanned(false);
-        $article = (new BlogArticleExample())
+            ->setName('Row actions ' . bin2hex(random_bytes(4)));
+        $article = (new BlogArticle())
             ->setTitle('Embedded row actions')
             ->setContent('Embedded row actions fixture.')
             ->setPublished(true)
@@ -61,7 +59,7 @@ class EmbeddedModeTest extends WebTestCase
         $entityManager->flush();
         $entityManager->clear();
 
-        $profileUrl = sprintf('/auto-grid/relations/users/%d/view', $user->getId());
+        $profileUrl = sprintf('/auto-grid-bootstrap/blog/authors/%d', $user->getId());
         $crawler = $client->request('GET', $profileUrl);
         $articlesUrl = $crawler->selectLink('Articles')->link()->getUri();
 
@@ -79,29 +77,27 @@ class EmbeddedModeTest extends WebTestCase
         $this->assertSelectorTextContains('body', 'Back to articles');
     }
 
-    public function testProfileEditUsesDefaultUsersGridAction(): void
+    public function testProfileIsEditedFromShellAndSavingLeadsBack(): void
     {
         $client = static::createClient();
-        $crawler = $client->request('GET', '/auto-grid/relations');
-        $profileUrl = $crawler->filter('a[href*="/relations/users/"][href*="/view"]')->first()->attr('href');
+        $crawler = $client->request('GET', '/auto-grid-bootstrap/blog');
+        $profileUrl = (string) $crawler->filter('a[href*="/blog/authors/"]')->first()->attr('href');
 
         $crawler = $client->request('GET', $profileUrl);
         $editUrl = $crawler->selectLink('Edit profile')->link()->getUri();
-        $this->assertStringContainsString('/relations', $editUrl);
-        $this->assertStringContainsString('agId=users', $editUrl);
-        $this->assertStringContainsString('agAction=edit', $editUrl);
-
         $crawler = $client->request('GET', $editUrl);
         $this->assertResponseIsSuccessful();
-        $this->assertSame(1, $crawler->filter('form[id="form-users"]')->count());
-        $this->assertSame(0, $crawler->filter('form[id="form-user-profile-edit"]')->count());
+        $this->assertSame(1, $crawler->filter('button[form="form-author-profile"]')->count());
+
+        $client->submit($crawler->filter('form[id="form-author-profile"]')->form());
+        $this->assertResponseRedirects($profileUrl);
     }
 
     public function testEmbeddedSubgridCreateFormCanBeSubmittedFromShell(): void
     {
         $client = static::createClient();
-        $crawler = $client->request('GET', '/auto-grid/relations');
-        $profileUrl = $crawler->filter('a[href*="/relations/users/"][href*="/view"]')->first()->attr('href');
+        $crawler = $client->request('GET', '/auto-grid-bootstrap/blog');
+        $profileUrl = (string) $crawler->filter('a[href*="/blog/authors/"]')->first()->attr('href');
 
         $crawler = $client->request('GET', $profileUrl);
         $articlesUrl = $crawler->selectLink('Articles')->link()->getUri();
@@ -112,18 +108,18 @@ class EmbeddedModeTest extends WebTestCase
         $crawler = $client->request('GET', $createUrl);
         $this->assertResponseIsSuccessful();
         $this->assertSelectorTextContains('body', 'Back to articles');
-        $this->assertSame(1, $crawler->filter('button[form="form-user-profile-articles"]')->count());
-        $this->assertSame(1, $crawler->filter('form[id="form-user-profile-articles"]')->count());
-        $this->assertSame(0, $crawler->filter('#form-user-profile-articles_author')->count());
+        $this->assertSame(1, $crawler->filter('button[form="form-author-articles"]')->count());
+        $this->assertSame(1, $crawler->filter('form[id="form-author-articles"]')->count());
+        $this->assertSame(0, $crawler->filter('#form-author-articles_author')->count());
     }
 
     public function testEmbeddedArticleCreateUsesProfileUserAsAuthor(): void
     {
         $client = static::createClient();
-        $crawler = $client->request('GET', '/auto-grid/relations');
-        $profileUrl = $crawler->filter('a[href*="/relations/users/"][href*="/view"]')->first()->attr('href');
+        $crawler = $client->request('GET', '/auto-grid-bootstrap/blog');
+        $profileUrl = (string) $crawler->filter('a[href*="/blog/authors/"]')->first()->attr('href');
 
-        preg_match('#/relations/users/(\d+)/view#', $profileUrl, $matches);
+        preg_match('#/blog/authors/(\d+)$#', $profileUrl, $matches);
         $userId = (int) $matches[1];
 
         $crawler = $client->request('GET', $profileUrl);
@@ -133,7 +129,7 @@ class EmbeddedModeTest extends WebTestCase
         $createUrl = $crawler->selectLink('New article')->link()->getUri();
 
         $crawler = $client->request('GET', $createUrl);
-        $form = $crawler->filter('form[id="form-user-profile-articles"]')->form();
+        $form = $crawler->filter('form[id="form-author-articles"]')->form();
         $title = 'Embedded Article ' . uniqid();
 
         $client->submit($form, [
@@ -146,7 +142,7 @@ class EmbeddedModeTest extends WebTestCase
 
         $entityManager = self::getContainer()->get('doctrine')->getManager();
         $entityManager->clear();
-        $article = $entityManager->getRepository(BlogArticleExample::class)->findOneBy(['title' => $title]);
+        $article = $entityManager->getRepository(BlogArticle::class)->findOneBy(['title' => $title]);
 
         $this->assertNotNull($article);
         $this->assertSame($userId, $article->getAuthor()?->getId());
@@ -155,10 +151,10 @@ class EmbeddedModeTest extends WebTestCase
     public function testEmbeddedCommentCreateUsesProfileUserAsAuthor(): void
     {
         $client = static::createClient();
-        $crawler = $client->request('GET', '/auto-grid/relations');
-        $profileUrl = $crawler->filter('a[href*="/relations/users/"][href*="/view"]')->first()->attr('href');
+        $crawler = $client->request('GET', '/auto-grid-bootstrap/blog');
+        $profileUrl = (string) $crawler->filter('a[href*="/blog/authors/"]')->first()->attr('href');
 
-        preg_match('#/relations/users/(\d+)/view#', $profileUrl, $matches);
+        preg_match('#/blog/authors/(\d+)$#', $profileUrl, $matches);
         $userId = (int) $matches[1];
 
         $crawler = $client->request('GET', $profileUrl);
@@ -168,9 +164,9 @@ class EmbeddedModeTest extends WebTestCase
         $createUrl = $crawler->selectLink('New comment')->link()->getUri();
 
         $crawler = $client->request('GET', $createUrl);
-        $this->assertSame(0, $crawler->filter('#form-user-profile-comments_author')->count());
+        $this->assertSame(0, $crawler->filter('#form-author-comments_author')->count());
 
-        $form = $crawler->filter('form[id="form-user-profile-comments"]')->form();
+        $form = $crawler->filter('form[id="form-author-comments"]')->form();
         $articleValue = $crawler->filter('select[name="' . $form->getName() . '[article]"] option')->eq(1)->attr('value');
         $comment = 'Embedded comment ' . uniqid();
 
@@ -183,23 +179,9 @@ class EmbeddedModeTest extends WebTestCase
 
         $entityManager = self::getContainer()->get('doctrine')->getManager();
         $entityManager->clear();
-        $createdComment = $entityManager->getRepository(BlogArticleCommentExample::class)->findOneBy(['comment' => $comment]);
+        $createdComment = $entityManager->getRepository(BlogComment::class)->findOneBy(['comment' => $comment]);
 
         $this->assertNotNull($createdComment);
         $this->assertSame($userId, $createdComment->getAuthor()?->getId());
-    }
-
-    public function testTabbedProfilePreservesSelectedTheme(): void
-    {
-        $client = static::createClient();
-        $crawler = $client->request('GET', '/auto-grid-bulma/relations');
-        $this->assertResponseIsSuccessful();
-
-        $profileUrl = $crawler->filter('a[href*="/relations/users/"][href*="/view"]')->first()->attr('href');
-        $this->assertStringContainsString('/auto-grid-bulma/relations/users/', $profileUrl);
-
-        $crawler = $client->request('GET', $profileUrl);
-        $articlesUrl = $crawler->selectLink('Articles')->link()->getUri();
-        $this->assertStringContainsString('/auto-grid-bulma/relations/users/', $articlesUrl);
     }
 }
